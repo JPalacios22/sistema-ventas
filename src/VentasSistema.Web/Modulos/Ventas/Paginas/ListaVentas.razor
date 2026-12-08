@@ -1,0 +1,66 @@
+@page "/ventas"
+@using VentasSistema.Web.Modulos.Ventas.Modelos
+@inject HttpClient Http
+
+<PageTitle>Ventas</PageTitle>
+
+<h1>Ventas</h1>
+<p class="text-muted">CU-VEN-08 Buscar ventas por cliente y CU-VEN-10 Obtener ventas por turno. Casos de uso del módulo: docs/casos-de-uso.md §3.2.</p>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (filas is null)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (filas.Count == 0)
+{
+    <p>No hay registros.</p>
+}
+else
+{
+    <table class="table table-sm table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+                <th>Id cliente</th>
+                <th>Cliente</th>
+                <th>Turno</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var f in filas)
+            {
+                <tr>
+                    <td>@f.IdVenta</td>
+                    <td>@f.Fecha.ToString("g")</td>
+                    <td>@f.Estado</td>
+                    <td>@f.IdCliente</td>
+                    <td>@f.Cliente</td>
+                    <td>@f.IdTurno</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<VentaDto>? filas;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            filas = await Http.GetFromJsonAsync<List<VentaDto>>("api/ventas");
+        }
+        catch (Exception ex)
+        {
+            error = $"No se pudo cargar desde la API: {ex.Message}";
+        }
+    }
+}

@@ -1,0 +1,62 @@
+@page "/tesoreria"
+@using VentasSistema.Web.Modulos.Tesoreria.Modelos
+@inject HttpClient Http
+
+<PageTitle>Tesorería — cajas</PageTitle>
+
+<h1>Tesorería — cajas</h1>
+<p class="text-muted">CU-TES-01 Configurar cajas. Casos de uso del módulo: docs/casos-de-uso.md §3.5.</p>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (filas is null)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (filas.Count == 0)
+{
+    <p>No hay registros.</p>
+}
+else
+{
+    <table class="table table-sm table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Caja</th>
+                <th>Estado</th>
+                <th>Saldo inicial</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var f in filas)
+            {
+                <tr>
+                    <td>@f.IdCaja</td>
+                    <td>@f.NombreCaja</td>
+                    <td>@f.Estado</td>
+                    <td>@f.SaldoInicial.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<CajaDto>? filas;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            filas = await Http.GetFromJsonAsync<List<CajaDto>>("api/cajas");
+        }
+        catch (Exception ex)
+        {
+            error = $"No se pudo cargar desde la API: {ex.Message}";
+        }
+    }
+}

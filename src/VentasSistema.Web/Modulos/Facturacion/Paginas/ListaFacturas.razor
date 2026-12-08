@@ -1,0 +1,64 @@
+@page "/facturacion"
+@using VentasSistema.Web.Modulos.Facturacion.Modelos
+@inject HttpClient Http
+
+<PageTitle>Facturación</PageTitle>
+
+<h1>Facturación</h1>
+<p class="text-muted">Facturas emitidas (base de CU-FAC-05 y CU-FAC-06). Casos de uso del módulo: docs/casos-de-uso.md §3.3.</p>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (filas is null)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (filas.Count == 0)
+{
+    <p>No hay registros.</p>
+}
+else
+{
+    <table class="table table-sm table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Comprobante</th>
+                <th>Emisión</th>
+                <th>Estado</th>
+                <th>Venta</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var f in filas)
+            {
+                <tr>
+                    <td>@f.IdFactura</td>
+                    <td>@f.NumeroComprobante</td>
+                    <td>@f.FechaEmision.ToString("g")</td>
+                    <td>@f.EstadoFactura</td>
+                    <td>@f.IdVenta</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<FacturaDto>? filas;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            filas = await Http.GetFromJsonAsync<List<FacturaDto>>("api/facturas");
+        }
+        catch (Exception ex)
+        {
+            error = $"No se pudo cargar desde la API: {ex.Message}";
+        }
+    }
+}

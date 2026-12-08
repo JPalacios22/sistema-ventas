@@ -1,0 +1,64 @@
+@page "/reportes"
+@using VentasSistema.Web.Modulos.Reportes.Modelos
+@inject HttpClient Http
+
+<PageTitle>Reportes — catálogo</PageTitle>
+
+<h1>Reportes — catálogo</h1>
+<p class="text-muted">CU-REP-01 Seleccionar y filtrar reportes. Casos de uso del módulo: docs/casos-de-uso.md §3.8.</p>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (filas is null)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (filas.Count == 0)
+{
+    <p>No hay registros.</p>
+}
+else
+{
+    <table class="table table-sm table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Código</th>
+                <th>Reporte</th>
+                <th>Módulo</th>
+                <th>Activo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var f in filas)
+            {
+                <tr>
+                    <td>@f.IdReportesCatalogo</td>
+                    <td>@f.CodigoReporte</td>
+                    <td>@f.NombreReporte</td>
+                    <td>@f.Modulo</td>
+                    <td>@(f.Activo ? "Sí" : "No")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ReporteCatalogoDto>? filas;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            filas = await Http.GetFromJsonAsync<List<ReporteCatalogoDto>>("api/reportes");
+        }
+        catch (Exception ex)
+        {
+            error = $"No se pudo cargar desde la API: {ex.Message}";
+        }
+    }
+}

@@ -1,0 +1,50 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">Sistema de Ventas</a>
+        <button title="Menú de navegación" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
+    <nav class="nav flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
+            </NavLink>
+        </div>
+        @foreach (var (ruta, nombre) in modulos)
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="@ruta">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> @nombre
+                </NavLink>
+            </div>
+        }
+    </nav>
+</div>
+
+@code {
+    // Cada grupo agrega sus páginas dentro de su módulo; este menú solo lleva a la página principal de cada uno.
+    private readonly (string Ruta, string Nombre)[] modulos =
+    [
+        ("ventas", "Ventas"),
+        ("inventario", "Inventario"),
+        ("facturacion", "Facturación"),
+        ("clientes", "Clientes"),
+        ("contabilidad", "Contabilidad"),
+        ("tesoreria", "Tesorería"),
+        ("rrhh", "RRHH"),
+        ("reportes", "Reportes"),
+    ];
+
+    private bool collapseNavMenu = true;
+
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+}

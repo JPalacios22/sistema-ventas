@@ -1,0 +1,68 @@
+@page "/clientes"
+@using VentasSistema.Web.Modulos.Clientes.Modelos
+@inject HttpClient Http
+
+<PageTitle>Clientes</PageTitle>
+
+<h1>Clientes</h1>
+<p class="text-muted">CU-CLI-06 Buscar clientes. Casos de uso del módulo: docs/casos-de-uso.md §3.4.</p>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (filas is null)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (filas.Count == 0)
+{
+    <p>No hay registros.</p>
+}
+else
+{
+    <table class="table table-sm table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Identificación</th>
+                <th>Nombres / razón social</th>
+                <th>Apellidos</th>
+                <th>Categoría</th>
+                <th>Límite de crédito</th>
+                <th>Activo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var f in filas)
+            {
+                <tr>
+                    <td>@f.IdCliente</td>
+                    <td>@f.NumeroIdentificacion</td>
+                    <td>@f.NombresRazonSocial</td>
+                    <td>@f.Apellidos</td>
+                    <td>@f.Categoria</td>
+                    <td>@f.LimiteCredito.ToString("N2")</td>
+                    <td>@(f.Activo ? "Sí" : "No")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ClienteDto>? filas;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            filas = await Http.GetFromJsonAsync<List<ClienteDto>>("api/clientes");
+        }
+        catch (Exception ex)
+        {
+            error = $"No se pudo cargar desde la API: {ex.Message}";
+        }
+    }
+}

@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VentasSistema.Api/VentasSistema.Api.csproj" />
+    <Project Path="src/VentasSistema.Web/VentasSistema.Web.csproj" />
+  </Folder>
+</Solution>

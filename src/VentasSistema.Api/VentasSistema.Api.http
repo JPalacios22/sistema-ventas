@@ -1,0 +1,17 @@
+@api = https://localhost:7181
+
+GET {{api}}/api/clientes
+###
+GET {{api}}/api/productos
+###
+GET {{api}}/api/ventas?idCliente=1
+###
+GET {{api}}/api/facturas
+###
+GET {{api}}/api/cajas
+###
+GET {{api}}/api/cuentas-contables
+###
+GET {{api}}/api/empleados
+###
+GET {{api}}/api/reportes
