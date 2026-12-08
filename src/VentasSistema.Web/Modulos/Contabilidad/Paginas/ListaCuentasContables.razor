@@ -1,0 +1,66 @@
+@page "/contabilidad"
+@using VentasSistema.Web.Modulos.Contabilidad.Modelos
+@inject HttpClient Http
+
+<PageTitle>Contabilidad — plan de cuentas</PageTitle>
+
+<h1>Contabilidad — plan de cuentas</h1>
+<p class="text-muted">CU-CON-02 Gestionar plan de cuentas. Casos de uso del módulo: docs/casos-de-uso.md §3.6.</p>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (filas is null)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (filas.Count == 0)
+{
+    <p>No hay registros.</p>
+}
+else
+{
+    <table class="table table-sm table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Código</th>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Naturaleza</th>
+                <th>Activa</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var f in filas)
+            {
+                <tr>
+                    <td>@f.IdCuentaContable</td>
+                    <td>@f.Codigo</td>
+                    <td>@f.Nombre</td>
+                    <td>@f.Tipo</td>
+                    <td>@f.Naturaleza</td>
+                    <td>@(f.Estado ? "Sí" : "No")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<CuentaContableDto>? filas;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            filas = await Http.GetFromJsonAsync<List<CuentaContableDto>>("api/cuentas-contables");
+        }
+        catch (Exception ex)
+        {
+            error = $"No se pudo cargar desde la API: {ex.Message}";
+        }
+    }
+}
