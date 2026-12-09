@@ -3,6 +3,18 @@ namespace VentasSistema.Api.Compartido;
 
 public partial class SistemaVentasDbContext
 {
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        // El proveedor MySQL devuelve DATE/TIME como DateTime/TimeSpan.
+        modelBuilder.Entity<FiltroReporte>().Property(x => x.FechaInicio)
+            .HasConversion(x => x.ToDateTime(TimeOnly.MinValue), x => DateOnly.FromDateTime(x));
+        modelBuilder.Entity<FiltroReporte>().Property(x => x.FechaFin)
+            .HasConversion(x => x.ToDateTime(TimeOnly.MinValue), x => DateOnly.FromDateTime(x));
+        modelBuilder.Entity<EjecucionAutomatica>().Property(x => x.HoraProgramada)
+            .HasConversion(x => x.ToTimeSpan(), x => TimeOnly.FromTimeSpan(x));
+    }
+
     public DbSet<ReportesCatalogo> ReportesCatalogo => Set<ReportesCatalogo>();
     public DbSet<Reporte> Reportes => Set<Reporte>();
     public DbSet<FiltroReporte> FiltrosReporte => Set<FiltroReporte>();

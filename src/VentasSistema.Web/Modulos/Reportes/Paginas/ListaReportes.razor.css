@@ -1,0 +1,117 @@
+/* Centro de reportes con la paleta común (talonario de facturas): usa las variables de wwwroot/css/app.css.
+   Recuadros con regla azul, esquinas de 2px, sin sombras; las referencias de documento van en rojo de serie. */
+.reportes { display: flex; flex-direction: column; gap: 20px; color: var(--tinta); }
+
+.cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
+h1 { margin: 0 0 4px; font-size: 32px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+p { margin: 0; color: var(--tenue); line-height: 1.5; }
+.identidad { display: inline-block; padding: 8px 12px; border: 1px solid var(--azul); border-radius: 2px; background: var(--papel); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.identidad small { display: block; padding-left: 16px; font-size: 12px; font-weight: 400; color: var(--tenue); }
+.punto { display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--verde-tinta); border-radius: 50%; }
+
+/* Pestañas como control segmentado. */
+.pestanas { display: inline-flex; flex-wrap: wrap; align-self: flex-start; border: 1px solid var(--azul); border-radius: 2px; background: var(--papel); }
+.pestanas button { min-height: 40px; padding: 0 16px; border: none; background: transparent; color: var(--tinta); font-weight: 600; }
+.pestanas button + button { border-left: 1px solid var(--regla); }
+.pestanas button:hover:not(:disabled) { background: var(--azul-suave); }
+.pestanas button.seleccionado { background: var(--azul); color: #FFFFFF; }
+
+/* Cifras: casillas con regla compartida dentro de un solo recuadro. */
+.metricas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--azul); border-radius: 2px; background: var(--papel); }
+.metricas > div { padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.metricas > div + div { border-left: 1px solid var(--regla); }
+.metricas span { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--azul); }
+.metricas strong { font-size: 32px; font-weight: 800; line-height: 1.1; }
+.metricas small { font-size: 13px; color: var(--tenue); }
+
+.panel { border: 1px solid var(--azul); border-radius: 2px; background: var(--papel); padding: 16px; }
+.titulo-panel { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin: -16px -16px 16px; padding: 12px 16px; border-bottom: 1px solid var(--regla); }
+.etiqueta { padding: 2px 8px; border: 1px solid currentColor; border-radius: 2px; background: var(--azul-suave); color: var(--azul); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; }
+.etiqueta.neutra { background: var(--papel); color: var(--tenue); }
+
+.buscar { display: flex; align-items: center; gap: 10px; max-width: 420px; min-height: 44px; margin-bottom: 14px; padding: 0 12px; border: 1px solid var(--azul); border-radius: 2px; background: #FFFFFF; color: var(--tenue); }
+.buscar span { font-size: 18px; }
+.buscar input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 15px; }
+.buscar:focus-within { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+/* Catálogo: rejilla con reglas compartidas, no tarjetas. */
+.catalogo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--azul); border-left: 1px solid var(--azul); }
+.tarjeta { display: flex; flex-direction: column; min-height: 160px; padding: 14px; border: none; border-right: 1px solid var(--azul); border-bottom: 1px solid var(--azul); border-radius: 0; background: var(--papel); color: var(--tinta); text-align: left; }
+.tarjeta:hover:not(:disabled) { background: var(--azul-suave); }
+.tarjeta.activa { background: var(--amarillo); }
+.icono { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-bottom: 10px; border: 1px solid var(--azul); border-radius: 2px; color: var(--azul); font-size: 12px; font-weight: 800; }
+.modulo { margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); }
+.tarjeta strong { margin-bottom: 4px; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.tarjeta small { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--rojo); }
+.elegir { margin-top: auto; padding-top: 10px; font-size: 13px; font-weight: 700; color: var(--azul); }
+
+.campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.campos label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
+.campos ::deep input, .campos ::deep select, .campos input, .acciones select { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #8C97B8; border-radius: 2px; background: #FFFFFF; color: var(--tinta); font-size: 15px; font-weight: 400; }
+.campos ::deep input:focus, .campos ::deep select:focus, .acciones select:focus { outline: 2px solid var(--azul); outline-offset: 1px; border-color: var(--azul); }
+.pie-filtros { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--regla); }
+.pie-filtros small, .ayuda { max-width: 640px; font-size: 13px; color: var(--tenue); }
+.ayuda { margin: 14px 0; }
+
+.primario, .secundario { min-height: 44px; padding: 0 16px; border: 1px solid var(--azul); border-radius: 2px; background: var(--azul); color: #FFFFFF; font-weight: 700; white-space: nowrap; }
+.primario:hover:not(:disabled) { background: var(--azul-oscuro); border-color: var(--azul-oscuro); }
+.secundario { border-color: var(--tinta); background: #FFFFFF; color: var(--tinta); font-weight: 600; }
+.secundario:hover:not(:disabled) { background: var(--azul-suave); }
+button:disabled { cursor: not-allowed; }
+.primario:disabled, .secundario:disabled { border-color: #E4E6EC; background: #E4E6EC; color: var(--tenue); }
+button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.acciones { display: flex; gap: 8px; }
+.acciones select { width: auto; }
+
+.resumen { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 10px; padding: 10px 0; border-bottom: 1px solid var(--regla); color: var(--tenue); }
+.resumen strong { color: var(--tinta); }
+
+.tabla-scroll { width: 100%; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { padding: 8px 12px; border-bottom: 1px solid var(--azul); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-align: left; text-transform: uppercase; color: var(--azul); white-space: nowrap; }
+td { max-width: 380px; padding: 10px 12px; border-bottom: 1px solid var(--regla); overflow-wrap: anywhere; vertical-align: middle; }
+.numero { text-align: right; white-space: nowrap; }
+.referencia { color: var(--rojo); font-weight: 700; letter-spacing: 0.04em; }
+.estado { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border: 1px solid currentColor; border-radius: 2px; background: var(--papel); color: var(--tenue); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+
+.paginacion { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
+.paginacion small { font-size: 13px; color: var(--tenue); }
+.paginacion button { min-height: 40px; margin-left: 6px; padding: 0 12px; border: 1px solid var(--tinta); border-radius: 2px; background: #FFFFFF; color: var(--tinta); font-weight: 600; }
+.paginacion button:hover:not(:disabled) { background: var(--azul-suave); }
+.enlace { padding: 4px; border: none; background: none; color: var(--azul); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.opciones { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; }
+.opciones label { display: flex; align-items: center; gap: 8px; }
+.opciones button { margin-left: auto; }
+.vacio { padding: 28px 14px; text-align: center; color: var(--tenue); }
+.sin-datos { padding: 24px 4px; text-align: center; color: var(--tenue); }
+.bloque { display: block; margin-top: 2px; color: var(--tenue); }
+
+/* Avisos: el error va en papel con regla roja; el rosado queda solo para "anulada". */
+.aviso { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid currentColor; border-radius: 2px; font-size: 14px; }
+.aviso.error { background: var(--papel); color: var(--rosa-tinta); border-color: var(--rojo); }
+.aviso.exito { background: var(--verde); color: var(--verde-tinta); }
+.aviso button { border: none; background: none; color: inherit; font-size: 20px; line-height: 1; }
+
+.pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--regla); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--tenue); }
+.pie span { font-weight: 400; letter-spacing: 0; }
+.reportes ::deep .validation-message, .reportes ::deep .validation-errors { color: var(--rojo); font-size: 13px; }
+.reportes ::deep .invalid { border-color: var(--rojo); }
+
+@media (max-width: 1100px) {
+    .catalogo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .metricas > div:nth-child(3) { border-left: none; }
+    .metricas > div:nth-child(n+3) { border-top: 1px solid var(--regla); }
+    .campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+    h1 { font-size: 26px; }
+    .catalogo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .campos { grid-template-columns: 1fr; }
+    .opciones { flex-direction: column; align-items: flex-start; }
+    .opciones button { margin-left: 0; }
+    td { min-width: 100px; }
+    .acciones { width: 100%; }
+}
