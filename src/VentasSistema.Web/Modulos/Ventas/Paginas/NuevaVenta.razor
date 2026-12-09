@@ -1,0 +1,499 @@
+@page "/ventas/nueva"
+@using VentasSistema.Web.Modulos.Clientes.Modelos
+@using VentasSistema.Web.Modulos.Inventario.Modelos
+@using VentasSistema.Web.Modulos.Ventas.Modelos
+@inject HttpClient Http
+
+@* CU-VEN-01 Crear venta, CU-VEN-04 Calcular totales y CU-VEN-06 Confirmar venta.
+   La venta en curso vive en esta página hasta que se confirma: no se guarda nada en la API antes. *@
+
+<PageTitle>Nueva venta · Sistema de Ventas</PageTitle>
+
+<div class="encabezado">
+    <div>
+        <h1 class="titulo">Nueva venta <span class="serie">@(confirmada is null ? "Nº por asignar" : AyudaVentas.Numero(confirmada.IdVenta))</span></h1>
+        <p class="bajada">El número lo pone el sistema al guardar la venta.</p>
+    </div>
+    <ol class="pasos" aria-label="Pasos de la venta">
+        <li class="@(cliente is not null ? "hecho" : null)" aria-current="@(paso == Paso.Productos && cliente is null ? "step" : null)">1 Cliente</li>
+        <li class="@(paso != Paso.Productos ? "hecho" : null)" aria-current="@(paso == Paso.Productos && cliente is not null ? "step" : null)">2 Productos</li>
+        <li class="@(paso == Paso.Listo ? "hecho" : null)" aria-current="@(paso == Paso.Cobro ? "step" : null)">3 Cobro</li>
+    </ol>
+</div>
+
+@if (errorCarga is not null)
+{
+    <div class="aviso aviso-error" role="alert">@errorCarga</div>
+}
+
+@if (paso == Paso.Listo && confirmada is not null)
+{
+    <section class="caja hoja-final" aria-labelledby="listo">
+        <div class="caja-cuerpo">
+            <p class="serie serie-grande">@AyudaVentas.Numero(confirmada.IdVenta)</p>
+            <h2 id="listo" class="titulo">Venta confirmada</h2>
+            <p class="bajada">@ClienteNombre(cliente!) · Total @AyudaVentas.Dinero(Total)@(Vuelto > 0 ? $" · Vuelto {AyudaVentas.Dinero(Vuelto)}" : "")</p>
+            <div class="acciones">
+                <a class="boton boton-grande" href="ventas?venta=@confirmada.IdVenta">Ver en el historial</a>
+                <button type="button" class="boton boton-primario boton-grande" @onclick="Reiniciar">Empezar otra venta</button>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <div class="columnas">
+        <div class="columna-principal">
+            @if (paso == Paso.Productos)
+            {
+                <section class="caja" aria-labelledby="titulo-cliente">
+                    <h2 class="caja-titulo" id="titulo-cliente">Cliente</h2>
+                    <div class="caja-cuerpo">
+                        @if (cliente is not null)
+                        {
+                            <div class="cliente-elegido">
+                                <div>
+                                    <strong>@ClienteNombre(cliente)</strong>
+                                    <span class="tenue">Identificación @cliente.NumeroIdentificacion · Categoría @cliente.Categoria · Límite de crédito @AyudaVentas.Dinero(cliente.LimiteCredito)</span>
+                                </div>
+                                <button type="button" class="boton" @onclick="() => cliente = null">Cambiar cliente</button>
+                            </div>
+                        }
+                        else if (clientes is null)
+                        {
+                            <p class="cargando">Cargando clientes…</p>
+                        }
+                        else
+                        {
+                            <label class="campo">
+                                Buscar cliente por nombre o identificación
+                                <input class="entrada" type="search" @bind="buscarCliente" @bind:event="oninput" placeholder="Ej.: apellido o número de cédula" />
+                            </label>
+                            @if (clientes.Count == 0)
+                            {
+                                <p class="vacio">No hay clientes activos. Regístralos en el módulo de Clientes.</p>
+                            }
+                            else if (ClientesFiltrados.Count == 0)
+                            {
+                                <p class="vacio">Ningún cliente coincide con «@buscarCliente».</p>
+                            }
+                            else
+                            {
+                                <ul class="renglones">
+                                    @foreach (var c in ClientesFiltrados.Take(6))
+                                    {
+                                        <li>
+                                            <button type="button" class="renglon" @onclick="() => cliente = c">
+                                                <span class="renglon-texto">@ClienteNombre(c)</span>
+                                                <span class="tenue">@c.NumeroIdentificacion</span>
+                                                <span class="tenue">@c.Categoria</span>
+                                            </button>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        }
+                    </div>
+                </section>
+
+                <section class="caja" aria-labelledby="titulo-productos">
+                    <h2 class="caja-titulo" id="titulo-productos">Productos</h2>
+                    <div class="caja-cuerpo pila">
+                        <label class="campo">
+                            Escanea el código o escribe el nombre
+                            <input class="entrada entrada-escaner" type="search" @bind="buscarProducto" @bind:event="oninput" @onkeydown="AgregarPorCodigo" placeholder="SKU o nombre del producto" />
+                        </label>
+                        @if (tipos.Count > 1)
+                        {
+                            <div class="segmentos" role="group" aria-label="Filtrar por tipo">
+                                <button type="button" aria-pressed="@(tipo is null ? "true" : "false")" @onclick="() => tipo = null">Todos</button>
+                                @foreach (var t in tipos)
+                                {
+                                    <button type="button" aria-pressed="@(tipo == t ? "true" : "false")" @onclick="() => tipo = t">@Capitalizar(t)</button>
+                                }
+                            </div>
+                        }
+                        @if (productos is null)
+                        {
+                            <p class="cargando">Cargando productos…</p>
+                        }
+                        else if (productos.Count == 0)
+                        {
+                            <p class="vacio">No hay productos activos. Regístralos en el módulo de Inventario.</p>
+                        }
+                        else if (ProductosFiltrados.Count == 0)
+                        {
+                            <p class="vacio">Ningún producto coincide con la búsqueda.</p>
+                        }
+                        else
+                        {
+                            @if (ProductosFiltrados.Count > MaxProductos)
+                            {
+                                <p class="tenue">Se muestran @MaxProductos de @ProductosFiltrados.Count productos. Escribe para encontrar el resto.</p>
+                            }
+                            <div class="productos">
+                                @foreach (var p in ProductosFiltrados.Take(MaxProductos))
+                                {
+                                    <button type="button" class="producto" @onclick="() => Agregar(p)" aria-label="Agregar @p.Nombre, @AyudaVentas.Dinero(p.PrecioUnitario)">
+                                        <span class="producto-sku">@p.CodigoSku</span>
+                                        <span class="producto-nombre">@p.Nombre</span>
+                                        <span class="producto-precio">@AyudaVentas.Dinero(p.PrecioUnitario)</span>
+                                        <span class="producto-iva">IVA @p.TasaIva.ToString("0.##") %</span>
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+            else
+            {
+                <section class="caja" aria-labelledby="titulo-pagos">
+                    <h2 class="caja-titulo" id="titulo-pagos">Formas de pago</h2>
+                    <div class="caja-cuerpo pila">
+                        <div class="segmentos" role="group" aria-label="Formas de pago de esta venta">
+                            @foreach (var (id, nombre) in FormasPago)
+                            {
+                                <button type="button" aria-pressed="@(pagos.ContainsKey(id) ? "true" : "false")" @onclick="() => AlternarPago(id)">@nombre</button>
+                            }
+                        </div>
+                        @if (pagos.Count == 0)
+                        {
+                            <p class="vacio">Elige cómo paga el cliente. Puede combinar varias formas.</p>
+                        }
+                        @foreach (var (id, nombre) in FormasPago.Where(f => pagos.ContainsKey(f.Id)))
+                        {
+                            <div class="pago">
+                                <label class="campo">
+                                    @(id == Efectivo ? "Efectivo recibido" : $"Monto en {nombre.ToLowerInvariant()}")
+                                    <input class="entrada" type="text" inputmode="decimal" autocomplete="off" @bind="Monto(id).Texto" @bind:event="oninput" placeholder="0.00" />
+                                </label>
+                                <div class="pago-rapido">
+                                    <button type="button" class="boton" @onclick="() => Completar(id)">Lo que falta</button>
+                                    @if (id == Efectivo)
+                                    {
+                                        @foreach (var billete in new decimal[] { 5, 10, 20, 50 })
+                                        {
+                                            <button type="button" class="boton" @onclick="() => Monto(id).Poner(billete)">$@billete</button>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <aside class="caja columna-lateral detalle" aria-labelledby="titulo-detalle">
+            <h2 class="caja-titulo caja-titulo-serie" id="titulo-detalle">Detalle de la venta <span class="serie">@(confirmada is null ? "Nº por asignar" : AyudaVentas.Numero(confirmada.IdVenta))</span></h2>
+            @if (lineas.Count == 0)
+            {
+                <p class="vacio">Toca un producto para agregarlo.</p>
+            }
+            else
+            {
+                <div class="lineas" role="table" aria-label="Productos de la venta">
+                    <div class="linea linea-cabecera" role="row">
+                        <span role="columnheader">Producto</span>
+                        <span role="columnheader">Cant.</span>
+                        <span role="columnheader" class="numero">Total</span>
+                    </div>
+                    @foreach (var l in lineas)
+                    {
+                        <div class="linea" role="row">
+                            <div role="cell">
+                                <strong>@l.Producto.Nombre</strong>
+                                <span class="tenue">@AyudaVentas.Dinero(l.Producto.PrecioUnitario) c/u</span>
+                                @if (paso == Paso.Productos)
+                                {
+                                    <label class="descuento">
+                                        Descuento %
+                                        <input class="entrada" type="number" min="0" max="100" step="0.5" @bind="l.PorcentajeDescuento" />
+                                    </label>
+                                }
+                                else if (l.PorcentajeDescuento > 0)
+                                {
+                                    <span class="tenue">Descuento @l.PorcentajeDescuento.ToString("0.##") %</span>
+                                }
+                            </div>
+                            <div role="cell">
+                                @if (paso == Paso.Productos)
+                                {
+                                    <div class="cantidad">
+                                        <button type="button" aria-label="Quitar uno de @l.Producto.Nombre" @onclick="() => Restar(l)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+                                        <span aria-live="polite">@l.Cantidad</span>
+                                        <button type="button" aria-label="Agregar uno de @l.Producto.Nombre" @onclick="() => l.Cantidad++"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span>@l.Cantidad</span>
+                                }
+                            </div>
+                            <span role="cell" class="numero">@AyudaVentas.Dinero(l.Total)</span>
+                        </div>
+                    }
+                </div>
+            }
+
+            <dl class="totales">
+                <div><dt>Subtotal</dt><dd>@AyudaVentas.Dinero(lineas.Sum(l => l.Bruto))</dd></div>
+                <div><dt>Descuentos</dt><dd>@AyudaVentas.Dinero(-lineas.Sum(l => l.Descuento))</dd></div>
+                <div><dt>IVA</dt><dd>@AyudaVentas.Dinero(lineas.Sum(l => l.Iva))</dd></div>
+                <div class="total"><dt>Total</dt><dd>@AyudaVentas.Dinero(Total)</dd></div>
+                @if (paso == Paso.Cobro)
+                {
+                    <div><dt>Recibido</dt><dd>@AyudaVentas.Dinero(Recibido)</dd></div>
+                    @if (Vuelto > 0)
+                    {
+                        <div class="total-pago"><dt>Vuelto</dt><dd>@AyudaVentas.Dinero(Vuelto)</dd></div>
+                    }
+                    else
+                    {
+                        <div class="total-pago"><dt>Falta por cobrar</dt><dd>@AyudaVentas.Dinero(Falta)</dd></div>
+                    }
+                }
+            </dl>
+
+            <div class="detalle-acciones">
+                @if (paso == Paso.Productos)
+                {
+                    @if (MotivoNoCobrar is { } motivo)
+                    {
+                        <p class="aviso aviso-pendiente">@motivo</p>
+                    }
+                    <button type="button" class="boton boton-primario boton-grande" disabled="@(MotivoNoCobrar is not null)" @onclick="() => paso = Paso.Cobro">Cobrar @AyudaVentas.Dinero(Total)</button>
+                    @if (lineas.Count > 0 || cliente is not null)
+                    {
+                        @if (confirmarDescarte)
+                        {
+                            <div class="confirmar-descarte" role="group" aria-label="Confirmar descarte">
+                                <span>¿Descartar esta venta? Se borra todo lo agregado.</span>
+                                <button type="button" class="boton boton-anular" @onclick="Reiniciar">Sí, descartar</button>
+                                <button type="button" class="boton boton-texto" @onclick="() => confirmarDescarte = false">No</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="boton boton-peligro" @onclick="() => confirmarDescarte = true">Descartar venta</button>
+                        }
+                    }
+                }
+                else
+                {
+                    @if (errorGuardar is not null)
+                    {
+                        <div class="aviso aviso-error" role="alert"><strong>No se confirmó.</strong> @errorGuardar</div>
+                    }
+                    else if (MotivoNoConfirmar is { } motivo)
+                    {
+                        <p class="aviso aviso-pendiente">@motivo</p>
+                    }
+                    <button type="button" class="boton boton-primario boton-grande" disabled="@(MotivoNoConfirmar is not null || guardando)" @onclick="Confirmar">
+                        @(guardando ? "Confirmando…" : "Confirmar venta")
+                    </button>
+                    @if (borradorCreado is null)
+                    {
+                        <button type="button" class="boton boton-texto" disabled="@guardando" @onclick="() => paso = Paso.Productos">Volver a los productos</button>
+                    }
+                }
+            </div>
+        </aside>
+    </div>
+
+    @if (paso == Paso.Productos)
+    {
+        <div class="barra-cobro">
+            <span>Total <strong>@AyudaVentas.Dinero(Total)</strong></span>
+            <button type="button" class="boton boton-primario" disabled="@(MotivoNoCobrar is not null)" @onclick="() => paso = Paso.Cobro">Cobrar</button>
+        </div>
+    }
+}
+
+@code {
+    private enum Paso { Productos, Cobro, Listo }
+
+    // Ids de la tabla forma_pago.
+    private const int Efectivo = 1;
+    private static readonly (int Id, string Nombre)[] FormasPago = [(Efectivo, "Efectivo"), (3, "Tarjeta"), (2, "Transferencia")];
+    private const int MaxProductos = 48;
+
+    private List<ClienteDto>? clientes;
+    private List<ProductoDto>? productos;
+    private List<string> tipos = [];
+    private string? errorCarga;
+
+    private Paso paso = Paso.Productos;
+    private ClienteDto? cliente;
+    private readonly List<LineaVenta> lineas = [];
+    private readonly Dictionary<int, MontoPago> pagos = [];
+    private string buscarCliente = "";
+    private string buscarProducto = "";
+    private string? tipo;
+    private bool confirmarDescarte;
+    private bool guardando;
+    private string? errorGuardar;
+    private VentaDto? confirmada;
+
+    // El monto se escribe como texto para aceptar "12.50" y "12,50" por igual (un input number muestra la coma del navegador).
+    private sealed class MontoPago
+    {
+        public string Texto { get; set; } = "";
+        public decimal? Valor => decimal.TryParse(Texto.Replace(',', '.'), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+        public void Poner(decimal valor) => Texto = valor.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cargaClientes = Http.GetFromJsonAsync<List<ClienteDto>>("api/clientes");
+        var cargaProductos = Http.GetFromJsonAsync<List<ProductoDto>>("api/productos");
+        try
+        {
+            clientes = (await cargaClientes ?? []).Where(c => c.Activo).ToList();
+            productos = (await cargaProductos ?? []).Where(p => p.EstaActivo).ToList();
+            tipos = productos.Select(p => p.Tipo).Distinct().Order().ToList();
+        }
+        catch (Exception)
+        {
+            errorCarga = "No se pudieron cargar los clientes o los productos. Revisa que la API esté en ejecución y recarga la página.";
+            clientes ??= [];
+            productos ??= [];
+        }
+    }
+
+    private List<ClienteDto> ClientesFiltrados => (clientes ?? [])
+        .Where(c => Contiene(ClienteNombre(c), buscarCliente) || Contiene(c.NumeroIdentificacion, buscarCliente))
+        .ToList();
+
+    private List<ProductoDto> ProductosFiltrados => (productos ?? [])
+        .Where(p => tipo is null || p.Tipo == tipo)
+        .Where(p => Contiene(p.Nombre, buscarProducto) || Contiene(p.CodigoSku, buscarProducto))
+        .ToList();
+
+    private decimal Total => lineas.Sum(l => l.Total);
+    private decimal Recibido => pagos.Values.Sum(p => p.Valor ?? 0);
+    private decimal Falta => Math.Max(0, Total - Recibido);
+    private decimal Vuelto => Math.Max(0, Recibido - Total);
+
+    private string? MotivoNoCobrar =>
+        cliente is null ? "Elige el cliente para poder cobrar."
+        : lineas.Count == 0 ? "Agrega al menos un producto para poder cobrar."
+        : null;
+
+    private string? MotivoNoConfirmar =>
+        pagos.Count == 0 ? "Elige al menos una forma de pago."
+        : pagos.Values.Any(p => (p.Valor ?? 0) <= 0) ? "Escribe el monto de cada forma de pago elegida, o quítala."
+        : Falta > 0 ? $"Faltan {AyudaVentas.Dinero(Falta)} por cobrar."
+        : Vuelto > (pagos.GetValueOrDefault(Efectivo)?.Valor ?? 0) ? "Solo el efectivo puede dar vuelto: baja el monto de tarjeta o transferencia."
+        : null;
+
+    private void Agregar(ProductoDto producto)
+    {
+        var linea = lineas.FirstOrDefault(l => l.Producto.IdProducto == producto.IdProducto);
+        if (linea is null) lineas.Add(new LineaVenta(producto));
+        else linea.Cantidad++;
+        confirmarDescarte = false;
+    }
+
+    // Un lector de códigos escribe el SKU y envía Enter.
+    private void AgregarPorCodigo(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter") return;
+        var producto = productos?.FirstOrDefault(p => string.Equals(p.CodigoSku, buscarProducto.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? (ProductosFiltrados.Count == 1 ? ProductosFiltrados[0] : null);
+        if (producto is null) return;
+        Agregar(producto);
+        buscarProducto = "";
+    }
+
+    private void Restar(LineaVenta linea)
+    {
+        if (linea.Cantidad == 1) lineas.Remove(linea);
+        else linea.Cantidad--;
+    }
+
+    private MontoPago Monto(int idFormaPago) => pagos[idFormaPago];
+
+    private void AlternarPago(int idFormaPago)
+    {
+        if (!pagos.Remove(idFormaPago)) pagos[idFormaPago] = new MontoPago();
+        errorGuardar = null;
+    }
+
+    private void Completar(int idFormaPago)
+    {
+        var monto = Monto(idFormaPago);
+        monto.Poner((monto.Valor ?? 0) + Falta);
+    }
+
+    private async Task Confirmar()
+    {
+        guardando = true;
+        errorGuardar = null;
+
+        // El efectivo se registra sin el vuelto: los pagos suman exactamente el total.
+        var pagosDto = pagos.Select(p => new PagoDto(p.Key, p.Key == Efectivo ? p.Value.Valor!.Value - Vuelto : p.Value.Valor!.Value))
+            .Where(p => p.Monto > 0)
+            .ToList();
+
+        // Si un intento anterior ya creó el borrador, solo falta confirmarlo.
+        var venta = borradorCreado;
+        if (venta is null)
+        {
+            var detalles = lineas.Select(l => new DetalleNuevoDto(l.Producto.IdProducto, l.Cantidad, l.PorcentajeDescuento)).ToList();
+            var (respuesta, error) = await AyudaVentas.Enviar(Http, "api/ventas", new CrearVentaDto(cliente!.IdCliente, detalles), "CU-VEN-01 Crear venta");
+            if (error is not null)
+            {
+                errorGuardar = $"{error} La venta sigue en pantalla; no se perdió nada.";
+                guardando = false;
+                return;
+            }
+            try
+            {
+                venta = borradorCreado = await respuesta!.Content.ReadFromJsonAsync<VentaDto>();
+            }
+            catch (System.Text.Json.JsonException) { }
+            if (venta is null)
+            {
+                errorGuardar = "La API guardó la venta pero no devolvió sus datos (se espera un VentaDto). Revísala en el historial.";
+                guardando = false;
+                return;
+            }
+        }
+
+        var (_, errorConfirmar) = await AyudaVentas.Enviar(Http, $"api/ventas/{venta!.IdVenta}/confirmar", new ConfirmarVentaDto(pagosDto), "CU-VEN-06 Confirmar venta");
+        if (errorConfirmar is not null)
+        {
+            errorGuardar = $"La venta quedó guardada como borrador {AyudaVentas.Numero(venta.IdVenta)}, pero no se confirmó. {errorConfirmar}";
+            guardando = false;
+            return;
+        }
+
+        confirmada = venta;
+        paso = Paso.Listo;
+        guardando = false;
+    }
+
+    private VentaDto? borradorCreado;
+
+    private void Reiniciar()
+    {
+        paso = Paso.Productos;
+        cliente = null;
+        lineas.Clear();
+        pagos.Clear();
+        buscarCliente = buscarProducto = "";
+        tipo = null;
+        confirmarDescarte = false;
+        errorGuardar = null;
+        confirmada = borradorCreado = null;
+    }
+
+    private static string ClienteNombre(ClienteDto c) => string.IsNullOrWhiteSpace(c.Apellidos) ? c.NombresRazonSocial : $"{c.NombresRazonSocial} {c.Apellidos}";
+
+    private static bool Contiene(string texto, string buscado) =>
+        string.IsNullOrWhiteSpace(buscado) || texto.Contains(buscado.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+    private static string Capitalizar(string texto) => texto.Length == 0 ? texto : char.ToUpper(texto[0]) + texto[1..].ToLower();
+}
