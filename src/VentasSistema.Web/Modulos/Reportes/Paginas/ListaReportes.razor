@@ -1,64 +1,58 @@
 @page "/reportes"
 @using VentasSistema.Web.Modulos.Reportes.Modelos
-@inject HttpClient Http
+@implements IAsyncDisposable
 
-<PageTitle>Reportes — catálogo</PageTitle>
-
-<h1>Reportes — catálogo</h1>
-<p class="text-muted">CU-REP-01 Seleccionar y filtrar reportes. Casos de uso del módulo: docs/casos-de-uso.md §3.8.</p>
-
-@if (error is not null)
-{
-    <div class="alert alert-danger">@error</div>
-}
-else if (filas is null)
-{
-    <p><em>Cargando…</em></p>
-}
-else if (filas.Count == 0)
-{
-    <p>No hay registros.</p>
-}
-else
-{
-    <table class="table table-sm table-striped">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Código</th>
-                <th>Reporte</th>
-                <th>Módulo</th>
-                <th>Activo</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var f in filas)
-            {
-                <tr>
-                    <td>@f.IdReportesCatalogo</td>
-                    <td>@f.CodigoReporte</td>
-                    <td>@f.NombreReporte</td>
-                    <td>@f.Modulo</td>
-                    <td>@(f.Activo ? "Sí" : "No")</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-
-@code {
-    private List<ReporteCatalogoDto>? filas;
-    private string? error;
-
-    protected override async Task OnInitializedAsync()
+<PageTitle>Centro de reportes | Sistema de Ventas</PageTitle>
+<div class="reportes">
+    <header class="cabecera"><div><div class="eyebrow">ANÁLISIS DEL NEGOCIO</div><h1>Centro de reportes</h1><p>Consulta, conecta y comparte la información de tu negocio.</p></div><div class="identidad"><span class="punto"></span>@(sesion?.Usuario ?? "Conexión con la API")<small>@sesion?.Rol</small></div></header>
+    @if (error is not null) { <div class="aviso error" role="alert">@error<button aria-label="Cerrar mensaje" @onclick="() => error = null">×</button></div> }
+    @if (mensaje is not null) { <div class="aviso exito" role="status">@mensaje</div> }
+    <nav class="pestanas" aria-label="Secciones de reportes">@foreach (var p in Secciones) { <button class="@(seccion == p ? "seleccionado" : "")" @onclick="() => Cambiar(p)" disabled="@ocupado">@p</button> }</nav>
+    @if (cargando) { <div class="vacio" role="status"><h2>Cargando centro de reportes…</h2><p>Conectando con el catálogo y tu sesión.</p></div> }
+    else if (seccion == "Explorar")
     {
-        try
+        <div class="metricas"><div><span>Reportes disponibles</span><strong>@catalogo.Count(x => x.Activo)</strong><small>Catálogo de tu sistema</small></div><div><span>Módulos conectados</span><strong>@catalogo.Where(x => x.Activo).Select(x => x.Modulo).Distinct().Count()</strong><small>Una vista transversal</small></div><div><span>Registros del resultado</span><strong>@(resultado?.Filas.Count.ToString("N0") ?? "—")</strong><small>@(resultado?.DesdeCache == true ? "Consulta desde caché" : "Consulta de datos")</small></div><div><span>Última generación</span><strong>@(resultado?.Generado.ToString("HH:mm") ?? "—")</strong><small>@(resultado?.Generado.ToString("dd MMM yyyy", Cultura) ?? "Sin consultas todavía")</small></div></div>
+        <section class="panel"><div class="titulo-panel"><div><h2>Elige qué quieres analizar</h2><p>Selecciona un reporte y define el período de consulta.</p></div><span class="etiqueta">DATOS CONECTADOS</span></div><div class="buscar"><span aria-hidden="true">⌕</span><input aria-label="Buscar en el catálogo" placeholder="Buscar reporte o módulo…" @bind="buscarCatalogo" @bind:event="oninput" /></div>
+            <div class="catalogo">@foreach (var c in CatalogoVisible) { <button class="tarjeta @(consulta.IdCatalogo == c.IdReportesCatalogo ? "activa" : "")" @onclick="() => Elegir(c)" disabled="@(!c.Activo || ocupado)"><span class="icono">@Sigla(c.Modulo)</span><span class="modulo">@c.Modulo</span><strong>@c.NombreReporte</strong><small>@c.CodigoReporte</small><span class="elegir">@(consulta.IdCatalogo == c.IdReportesCatalogo ? "Seleccionado ✓" : c.Activo ? "Seleccionar →" : "Inactivo")</span></button> }</div>
+            @if (!CatalogoVisible.Any()) { <p class="sin-datos">@(catalogo.Count == 0 ? "Carga los reportes del esquema unificado para empezar." : "No hay reportes que coincidan con la búsqueda.")</p> }
+        </section>
+        <section class="panel"><div class="titulo-panel"><div><h2>Configura tu consulta</h2><p>@(Seleccionado?.NombreReporte ?? "Selecciona un reporte")</p></div><span class="etiqueta neutra">01 — FILTROS</span></div>
+            <EditForm @onsubmit:preventDefault Model="consulta" OnValidSubmit="Generar"><DataAnnotationsValidator /><ValidationSummary /><div class="campos">
+                <label>Fecha inicial<InputDate @bind-Value="consulta.FechaInicio" /></label><label>Fecha final<InputDate @bind-Value="consulta.FechaFin" /></label><label>Estado o tipo de movimiento<InputText @bind-Value="consulta.Estado" placeholder="Todos los estados" /></label><label>Referencia o descripción<InputText @bind-Value="consulta.Busqueda" placeholder="Buscar en los datos" /></label>
+                @if (Tipo is "VTA" or "FAC" or "CLI") { <label>Id de cliente (opcional)<InputNumber @bind-Value="consulta.IdCliente" min="1" /></label> }
+                @if (Tipo is "VTA" or "FAC") { <label>Id de turno (opcional)<InputNumber @bind-Value="consulta.IdTurno" min="1" /></label> }
+                @if (Tipo == "INV") { <label>Id de producto (opcional)<InputNumber @bind-Value="consulta.IdProducto" min="1" /></label><label>Id de almacén (opcional)<InputNumber @bind-Value="consulta.IdAlmacen" min="1" /></label> }
+            </div><div class="pie-filtros"><small>@NotaFuente</small><button class="primario" type="submit" disabled="@(ocupado || sesion is null || Seleccionado is null)">@(ocupado ? "Generando…" : "Generar reporte →")</button></div></EditForm>
+            @if (sesion is null) { <p class="sin-datos">Conecta tu sesión de usuario para consultar los datos.</p> }
+        </section>
+        @if (resultado is not null)
         {
-            filas = await Http.GetFromJsonAsync<List<ReporteCatalogoDto>>("api/reportes");
-        }
-        catch (Exception ex)
-        {
-            error = $"No se pudo cargar desde la API: {ex.Message}";
+            <section class="panel"><div class="titulo-panel"><div><span class="eyebrow">RESULTADO DE LA CONSULTA</span><h2>@resultado.Nombre</h2><p>@resultado.Inicio.ToString("dd/MM/yyyy") — @resultado.Fin.ToString("dd/MM/yyyy") · Reporte #@resultado.IdReporte</p></div><div class="acciones"><label class="visually-hidden" for="formato">Formato de exportación</label><select id="formato" @bind="formato"><option>PDF</option><option>EXCEL</option><option>CSV</option><option>HTML</option></select><button class="secundario" disabled="@ocupado" @onclick="Descargar">Descargar ↓</button></div></div>
+                <div class="resumen"><span><strong>@resultado.Filas.Count</strong> registros</span><span><strong>@resultado.Unidades.ToString("N0")</strong> unidades</span><span>@resultado.UnidadValor: <strong>@resultado.Total.ToString("N2", Cultura)</strong></span></div>
+                @if (resultado.Filas.Count == 0) { <div class="vacio"><h3>No hay datos en este período</h3><p>Prueba otro rango o ajusta los filtros.</p></div> }
+                else { <div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>Referencia</th><th>Descripción</th><th>Estado / tipo</th><th class="numero">Cantidad</th><th class="numero">Valor</th></tr></thead><tbody>@foreach (var f in FilasPagina) { <tr><td>@f.Fecha.ToString("dd/MM/yyyy")</td><td class="referencia">@f.Referencia</td><td>@f.Descripcion</td><td><span class="estado">@f.Estado</span></td><td class="numero">@f.Cantidad</td><td class="numero">@f.Valor.ToString("N2", Cultura)</td></tr> }</tbody></table></div><div class="paginacion"><small>Página @pagina de @Paginas · La descarga incluye todos los registros</small><div><button @onclick="() => pagina--" disabled="@(pagina <= 1)">← Anterior</button><button @onclick="() => pagina++" disabled="@(pagina >= Paginas)">Siguiente →</button></div></div> }
+            </section>
         }
     }
-}
+    else if (seccion == "Historial")
+    {
+        <section class="panel"><div class="titulo-panel"><div><h2>Tu historial de reportes</h2><p>Últimas 100 generaciones. Recupera los resultados de cada consulta.</p></div><button class="secundario" @onclick="CargarSeccion" disabled="@ocupado">Actualizar</button></div><div class="tabla-scroll"><table><thead><tr><th>Reporte</th><th>Generado</th><th>Formato</th><th>Estado</th><th></th></tr></thead><tbody>@foreach (var h in historial) { <tr><td>@h.Nombre<small class="bloque">#@h.Id</small></td><td>@h.Fecha.ToString("dd/MM/yyyy HH:mm")</td><td>@h.Formato</td><td><span class="estado">@h.Estado</span></td><td><button class="enlace" @onclick="() => Abrir(h.Id)" disabled="@ocupado">Ver detalle →</button></td></tr> }</tbody></table></div>@if (historial.Count == 0) { <p class="sin-datos">Todavía no has generado reportes.</p> }</section>
+    }
+    else if (seccion == "Auditoría")
+    {
+        <section class="panel"><div class="titulo-panel"><div><h2>Auditoría de accesos</h2><p>Consultas, exportaciones y accesos denegados. Últimos 300 eventos del período.</p></div></div><div class="campos"><label>Desde<InputDate @bind-Value="auditoriaDesde" /></label><label>Hasta<InputDate @bind-Value="auditoriaHasta" /></label><button class="secundario" @onclick="CargarSeccion" disabled="@ocupado">Filtrar eventos</button></div><div class="tabla-scroll"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>IP</th><th>Observación</th></tr></thead><tbody>@foreach (var a in auditoria) { <tr><td>@a.Fecha.ToString("dd/MM/yyyy HH:mm")</td><td>@a.Usuario</td><td>@a.Modulo</td><td><span class="estado">@a.Accion</span></td><td>@a.Ip</td><td>@a.Alerta</td></tr> }</tbody></table></div>@if (auditoria.Count == 0) { <p class="sin-datos">No hay eventos para este período.</p> }</section>
+    }
+    else if (seccion == "Programación")
+    {
+        <section class="panel"><div class="titulo-panel"><div><h2>Reportes automáticos</h2><p>Genera reportes en segundo plano y consúltalos en tu historial. Horario del servidor.</p></div></div><EditForm @onsubmit:preventDefault Model="programacion" OnValidSubmit="Programar"><DataAnnotationsValidator /><ValidationSummary /><div class="campos"><label>Reporte<InputSelect @bind-Value="programacion.IdCatalogo"><option value="0">Seleccionar reporte</option>@foreach (var c in catalogo.Where(x => x.Activo)) { <option value="@c.IdReportesCatalogo">@c.NombreReporte</option> }</InputSelect></label><label>Frecuencia<InputSelect @bind-Value="programacion.Frecuencia"><option value="DIARIA">Diaria</option><option value="SEMANAL">Semanal</option><option value="MENSUAL">Mensual</option></InputSelect></label><label>Hora<input type="time" @bind="horaProgramada" /></label><button type="submit" class="primario" disabled="@ocupado">Crear programación</button></div></EditForm><p class="ayuda">Diaria: día anterior. Semanal: últimos 7 días completos. Mensual: mes calendario anterior. La API debe permanecer en ejecución.</p><div class="tabla-scroll"><table><thead><tr><th>Reporte</th><th>Frecuencia</th><th>Hora</th><th>Última ejecución</th><th>Estado</th><th></th></tr></thead><tbody>@foreach (var p in programaciones) { <tr><td>@p.Reporte</td><td>@p.Frecuencia</td><td>@p.Hora.ToString("HH:mm")</td><td>@(p.UltimaEjecucion?.ToString("dd/MM/yyyy HH:mm") ?? "Pendiente")</td><td>@p.Estado</td><td><button class="enlace" @onclick="() => Alternar(p.Id)" disabled="@ocupado">@(p.Estado == "ACTIVO" ? "Pausar" : "Activar")</button></td></tr> }</tbody></table></div>@if (programaciones.Count == 0) { <p class="sin-datos">No tienes programaciones guardadas.</p> }</section>
+    }
+    else if (seccion == "Seguridad")
+    {
+        <section class="panel"><div class="titulo-panel"><div><h2>Seguridad y límites por rol</h2><p>Define qué puede consultar y exportar cada rol.</p></div></div><EditForm @onsubmit:preventDefault Model="regla" OnValidSubmit="GuardarRegla"><DataAnnotationsValidator /><ValidationSummary /><div class="campos"><label>Reporte<InputSelect @bind-Value="regla.IdCatalogo"><option value="0">Seleccionar reporte</option>@foreach (var c in catalogo) { <option value="@c.IdReportesCatalogo">@c.NombreReporte</option> }</InputSelect></label><label>Rol<InputSelect @bind-Value="regla.IdRol"><option value="0">Seleccionar rol</option>@foreach (var r in roles) { <option value="@r.Id">@r.Nombre</option> }</InputSelect></label><label>Máximo de días<InputNumber @bind-Value="regla.Dias" min="1" max="3660" /></label></div><div class="opciones"><label><InputCheckbox @bind-Value="regla.Exportar" /> Permitir exportaciones</label><label><InputCheckbox @bind-Value="regla.Enmascarar" /> Proteger datos personales y salarios</label><label><InputCheckbox @bind-Value="regla.Activo" /> Regla activa</label><button type="submit" class="primario" disabled="@ocupado">Guardar regla</button></div></EditForm><p class="ayuda">Sin regla activa, se deniega el acceso. El administrador tiene acceso inicial de 366 días si no existe una regla específica.</p><div class="tabla-scroll"><table><thead><tr><th>Reporte</th><th>Rol</th><th>Días</th><th>Exportar</th><th>Proteger datos</th><th>Activa</th><th></th></tr></thead><tbody>@foreach (var r in reglas) { <tr><td>@NombreCatalogo(r.IdCatalogo)</td><td>@NombreRol(r.IdRol)</td><td>@r.Dias</td><td>@SiNo(r.Exportar)</td><td>@SiNo(r.Enmascarar)</td><td>@SiNo(r.Activo)</td><td><button class="enlace" @onclick="() => Editar(r)">Editar</button></td></tr> }</tbody></table></div></section>
+    }
+    else if (seccion == "Caché")
+    {
+        <section class="panel"><div class="titulo-panel"><div><h2>Rendimiento y caché</h2><p>Consultas reutilizadas durante 10 minutos, separadas por usuario, filtros y protección.</p></div><button class="secundario" @onclick="LimpiarCache" disabled="@ocupado">Invalidar caché</button></div><div class="tabla-scroll"><table><thead><tr><th>Reporte</th><th>Expiración</th><th>Consultas</th></tr></thead><tbody>@foreach (var c in caches) { <tr><td>@c.Reporte</td><td>@c.Expira.ToString("dd/MM/yyyy HH:mm")</td><td>@c.Consultas</td></tr> }</tbody></table></div>@if (caches.Count == 0) { <p class="sin-datos">No hay consultas almacenadas en caché.</p> }</section>
+    }
+    <footer class="pie">SISTEMA DE VENTAS <span>Reportes y analítica · Información conectada</span></footer>
+</div>
