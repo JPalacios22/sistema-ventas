@@ -1,50 +1,30 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">Sistema de Ventas</a>
-        <button title="Menú de navegación" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+<nav class="menu @(abierto ? null : "cerrado")" aria-label="Menú principal">
+    <div class="menu-cabecera">
+        <a class="menu-marca" href="">Sistema de Ventas</a>
+        <button type="button" class="menu-alternar" aria-expanded="@(abierto ? "true" : "false")" aria-controls="menu-enlaces" @onclick="() => abierto = !abierto">Menú</button>
     </div>
-</div>
-
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
-            </NavLink>
-        </div>
-        @foreach (var (ruta, nombre) in modulos)
+    <div id="menu-enlaces" class="menu-enlaces" @onclick="() => abierto = false">
+        <NavLink class="menu-item" href="" Match="NavLinkMatch.All">Inicio</NavLink>
+        @foreach (var (grupo, enlaces) in grupos)
         {
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="@ruta">
-                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> @nombre
-                </NavLink>
-            </div>
+            <div class="menu-grupo">@grupo</div>
+            @foreach (var (ruta, nombre) in enlaces)
+            {
+                <NavLink class="menu-item" href="@ruta" Match="@(ruta == "ventas" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@nombre</NavLink>
+            }
         }
-    </nav>
-</div>
+    </div>
+</nav>
 
 @code {
     // Cada grupo agrega sus páginas dentro de su módulo; este menú solo lleva a la página principal de cada uno.
-    private readonly (string Ruta, string Nombre)[] modulos =
+    private readonly (string Grupo, (string Ruta, string Nombre)[] Enlaces)[] grupos =
     [
-        ("ventas", "Ventas"),
-        ("inventario", "Inventario"),
-        ("facturacion", "Facturación"),
-        ("clientes", "Clientes"),
-        ("contabilidad", "Contabilidad"),
-        ("tesoreria", "Tesorería"),
-        ("rrhh", "RRHH"),
-        ("reportes", "Reportes"),
+        ("Ventas", [("ventas/nueva", "Nueva venta"), ("ventas", "Historial de ventas")]),
+        ("Operación", [("tesoreria", "Tesorería"), ("inventario", "Inventario"), ("facturacion", "Facturación"), ("clientes", "Clientes")]),
+        ("Gestión", [("contabilidad", "Contabilidad"), ("rrhh", "RRHH"), ("reportes", "Reportes")]),
     ];
 
-    private bool collapseNavMenu = true;
-
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
-
-    private void ToggleNavMenu()
-    {
-        collapseNavMenu = !collapseNavMenu;
-    }
+    // En pantallas angostas el menú empieza cerrado; en escritorio siempre se ve.
+    private bool abierto;
 }
