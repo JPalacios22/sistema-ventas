@@ -10,7 +10,7 @@ public class ProyeccionFlujo
     public long IdProyeccionFlujo { get; set; }
 
     [Column("periodo", TypeName = "date")]
-    public DateOnly Periodo { get; set; }
+    public DateTime Periodo { get; set; }
 
     [Column("liquidez_proyectada", TypeName = "decimal(15,2)")]
     public decimal LiquidezProyectada { get; set; }
