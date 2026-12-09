@@ -7,8 +7,8 @@ h1 { margin: 0 0 4px; font-size: 32px; font-weight: 800; letter-spacing: -0.01em
 h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
 h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
 p { margin: 0; color: var(--tenue); line-height: 1.5; }
-.identidad { display: inline-flex; flex-direction: column; padding: 8px 12px; border: 1px solid var(--azul); border-radius: 2px; background: var(--papel); font-size: 13px; font-weight: 700; white-space: nowrap; }
-.identidad small { padding-left: 16px; font-size: 12px; font-weight: 400; color: var(--tenue); }
+.identidad { display: inline-block; padding: 8px 12px; border: 1px solid var(--azul); border-radius: 2px; background: var(--papel); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.identidad small { display: block; padding-left: 16px; font-size: 12px; font-weight: 400; color: var(--tenue); }
 .punto { display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--verde-tinta); border-radius: 50%; }
 
 /* Pestañas como control segmentado. */
