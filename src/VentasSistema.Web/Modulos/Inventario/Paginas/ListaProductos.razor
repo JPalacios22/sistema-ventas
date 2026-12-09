@@ -1,68 +1,205 @@
 @page "/inventario"
+@page "/inventario/{Seccion}"
+@using System.Globalization
 @using VentasSistema.Web.Modulos.Inventario.Modelos
-@inject HttpClient Http
+@using VentasSistema.Web.Modulos.Inventario.Servicios
+@inject IInventarioDemoService Datos
 
-<PageTitle>Inventario — productos</PageTitle>
+<PageTitle>Inventario · @Titulo</PageTitle>
 
-<h1>Inventario — productos</h1>
-<p class="text-muted">CU-INV-01 a 04 Catálogo de productos. Casos de uso del módulo: docs/casos-de-uso.md §3.1.</p>
+<h1>Inventario</h1>
+<p class="text-muted">Demostración local. Los cambios se comparten entre las secciones mientras la aplicación está abierta.</p>
 
-@if (error is not null)
+<nav class="nav nav-pills flex-wrap gap-2 mb-4" aria-label="Secciones de inventario">
+    @foreach (var item in Secciones)
+    {
+        <a class="nav-link @(SeccionActual == item.Key ? "active" : "")" href="/inventario/@item.Key">@item.Value</a>
+    }
+</nav>
+
+@if (!string.IsNullOrWhiteSpace(Mensaje))
 {
-    <div class="alert alert-danger">@error</div>
+    <div class="alert alert-success alert-dismissible" role="status">@Mensaje<button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => Mensaje = null"></button></div>
 }
-else if (filas is null)
+@if (!string.IsNullOrWhiteSpace(Error))
 {
-    <p><em>Cargando…</em></p>
+    <div class="alert alert-danger" role="alert">@Error</div>
 }
-else if (filas.Count == 0)
+
+@switch (SeccionActual)
 {
-    <p>No hay registros.</p>
-}
-else
-{
-    <table class="table table-sm table-striped">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>SKU</th>
-                <th>Nombre</th>
-                <th>Tipo</th>
-                <th>Precio</th>
-                <th>IVA %</th>
-                <th>Activo</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var f in filas)
-            {
-                <tr>
-                    <td>@f.IdProducto</td>
-                    <td>@f.CodigoSku</td>
-                    <td>@f.Nombre</td>
-                    <td>@f.Tipo</td>
-                    <td>@f.PrecioUnitario.ToString("N2")</td>
-                    <td>@f.TasaIva.ToString("N2")</td>
-                    <td>@(f.EstaActivo ? "Sí" : "No")</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    case "almacenes":
+        <h2>Almacenes</h2><p class="text-muted">Organiza los espacios donde se encuentra tu inventario.</p>
+        <div class="card card-body mb-3">
+            <h3 class="h5">@(Almacen.Id == 0 ? "Registrar almacén" : "Editar almacén")</h3>
+            <EditForm Model="Almacen" OnValidSubmit="GuardarAlmacen">
+                <DataAnnotationsValidator /><ValidationSummary />
+                <div class="row g-3">
+                    <div class="col-md-3"><label class="form-label">Código único</label><InputText class="form-control" @bind-Value="Almacen.Codigo" /></div>
+                    <div class="col-md-3"><label class="form-label">Nombre</label><InputText class="form-control" @bind-Value="Almacen.Nombre" /></div>
+                    <div class="col-md-4"><label class="form-label">Dirección</label><InputText class="form-control" @bind-Value="Almacen.Direccion" /></div>
+                    <div class="col-md-2 form-check align-self-end"><InputCheckbox class="form-check-input" @bind-Value="Almacen.Activo" /><label class="form-check-label">Activo</label></div>
+                </div>
+                <button class="btn btn-primary mt-3">Guardar almacén</button> <button type="button" class="btn btn-outline-secondary mt-3" @onclick="ResetAlmacen">Limpiar</button>
+            </EditForm>
+        </div>
+        <div class="card card-body"><div class="mb-3"><label class="form-label">Buscar</label><input class="form-control" @bind="Busqueda" @bind:event="oninput" placeholder="Código o nombre" /></div>
+            <div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Código</th><th>Almacén</th><th>Dirección</th><th>Estado</th><th></th></tr></thead><tbody>
+            @foreach (var row in Datos.Almacenes.Where(a => Coincide($"{a.Codigo} {a.Nombre}")))
+            { <tr><td>@row.Codigo</td><td>@row.Nombre</td><td>@row.Direccion</td><td>@Estado(row.Activo)</td><td><button class="btn btn-sm btn-outline-primary" @onclick="() => EditarAlmacen(row)">Editar</button></td></tr> }
+            </tbody></table></div>
+        </div>
+        break;
+
+    case "productos":
+        <h2>Catálogo de productos</h2><p class="text-muted">Bienes y servicios del catálogo compartido.</p>
+        <div class="card card-body mb-3">
+            <h3 class="h5">@(Producto.Id == 0 ? "Registrar producto" : "Editar producto")</h3>
+            <EditForm Model="Producto" OnValidSubmit="GuardarProducto">
+                <DataAnnotationsValidator /><ValidationSummary />
+                <div class="row g-3">
+                    <div class="col-md-3"><label class="form-label">SKU único</label><InputText class="form-control" @bind-Value="Producto.CodigoSku" /></div>
+                    <div class="col-md-5"><label class="form-label">Nombre</label><InputText class="form-control" @bind-Value="Producto.Nombre" /></div>
+                    <div class="col-md-2"><label class="form-label">Tipo</label><InputSelect class="form-select" @bind-Value="Producto.Tipo"><option>BIEN</option><option>SERVICIO</option></InputSelect></div>
+                    <div class="col-md-2 form-check align-self-end"><InputCheckbox class="form-check-input" @bind-Value="Producto.Activo" /><label class="form-check-label">Activo</label></div>
+                    <div class="col-md-3"><label class="form-label">Precio unitario</label><InputNumber class="form-control" @bind-Value="Producto.PrecioUnitario" /></div>
+                    <div class="col-md-3"><label class="form-label">Costo unitario</label><InputNumber class="form-control" @bind-Value="Producto.CostoUnitario" /></div>
+                    <div class="col-md-2"><label class="form-label">IVA (%)</label><InputNumber class="form-control" @bind-Value="Producto.TasaIva" /></div>
+                    <div class="col-md-4"><label class="form-label">Descripción</label><InputText class="form-control" @bind-Value="Producto.Descripcion" /></div>
+                </div>
+                <button class="btn btn-primary mt-3">Guardar producto</button> <button type="button" class="btn btn-outline-secondary mt-3" @onclick="ResetProducto">Limpiar</button>
+            </EditForm>
+        </div>
+        <div class="card card-body"><div class="mb-3"><label class="form-label">Buscar</label><input class="form-control" @bind="Busqueda" @bind:event="oninput" placeholder="Nombre o SKU" /></div>
+            <div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Producto / SKU</th><th>Tipo</th><th>Precio</th><th>Costo</th><th>IVA</th><th>Disponible</th><th>Estado</th><th></th></tr></thead><tbody>
+            @foreach (var row in Datos.Productos.Where(p => Coincide($"{p.Nombre} {p.CodigoSku}")))
+            { <tr><td>@row.Nombre<br /><small>@row.CodigoSku</small></td><td>@row.Tipo</td><td>@Dinero(row.PrecioUnitario)</td><td>@Dinero(row.CostoUnitario)</td><td>@row.TasaIva%</td><td>@(row.Tipo == "SERVICIO" ? "No aplica" : Datos.Existencias().Where(s => s.ProductoId == row.Id).Sum(s => s.Disponible))</td><td>@Estado(row.Activo)</td><td><button class="btn btn-sm btn-outline-primary" @onclick="() => EditarProducto(row)">Editar</button></td></tr> }
+            </tbody></table></div>
+        </div>
+        break;
+
+    case "existencias":
+        <h2>Existencias y disponibilidad</h2><p class="text-muted">El stock físico se deriva del Kardex; disponible = físico − reservado.</p>
+        <div class="card card-body"><div class="row g-3 mb-3"><div class="col-md-4"><label class="form-label">Buscar producto</label><input class="form-control" @bind="Busqueda" @bind:event="oninput" /></div><div class="col-md-4"><label class="form-label">Almacén</label><InputSelect class="form-select" @bind-Value="FiltroAlmacen"><option value="0">Todos</option>@foreach (var a in Datos.Almacenes) { <option value="@a.Id">@a.Nombre</option> }</InputSelect></div><div class="col-md-4"><label class="form-label">Producto</label><InputSelect class="form-select" @bind-Value="FiltroProducto"><option value="0">Todos</option>@foreach (var p in Datos.Productos.Where(p => p.Tipo == "BIEN")) { <option value="@p.Id">@p.Nombre</option> }</InputSelect></div></div>
+        <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Producto</th><th>Almacén</th><th>Físico</th><th>Reservado</th><th>Disponible</th><th>Estado</th></tr></thead><tbody>
+        @foreach (var s in Datos.Existencias().Where(s => (FiltroAlmacen == 0 || s.AlmacenId == FiltroAlmacen) && (FiltroProducto == 0 || s.ProductoId == FiltroProducto) && Coincide($"{Datos.NombreProducto(s.ProductoId)} {Datos.NombreAlmacen(s.AlmacenId)}")))
+        { <tr><td>@Datos.NombreProducto(s.ProductoId)</td><td>@Datos.NombreAlmacen(s.AlmacenId)</td><td>@s.Fisico</td><td>@s.Reservado</td><td>@s.Disponible</td><td><span class="badge @(s.Disponible <= 3 ? "text-bg-danger" : s.Disponible <= 10 ? "text-bg-warning" : "text-bg-success")">@(s.Disponible <= 3 ? "Crítico" : s.Disponible <= 10 ? "Stock bajo" : "Disponible")</span></td></tr> }
+        </tbody></table></div></div>
+        break;
+
+    case "kardex":
+        <h2>Kardex y movimientos</h2><p class="text-muted">Historial cronológico con saldos y referencias de origen.</p>
+        <EditForm Model="Form" OnValidSubmit="RegistrarMovimiento" class="card card-body mb-3"><DataAnnotationsValidator /><ValidationSummary /><h3 class="h5">Registrar ajuste</h3>
+            <div class="row g-3"><div class="col-md-3"><label class="form-label">Tipo</label><InputSelect class="form-select" @bind-Value="Form.TipoMovimiento"><option>ENTRADA</option><option>SALIDA</option></InputSelect></div><div class="col-md-3"><label class="form-label">Motivo</label><InputSelect class="form-select" @bind-Value="Form.MotivoMovimiento"><option>AJUSTE</option><option>INVENTARIO_INICIAL</option></InputSelect></div>@ProductoAlmacenCantidad()</div>
+            <div class="row g-3 mt-1"><div class="col-md-3"><label class="form-label">Costo unitario</label><InputNumber class="form-control" @bind-Value="Form.Costo" /></div><div class="col-md-7"><label class="form-label">Observación</label><InputText class="form-control" @bind-Value="Form.Observacion" /></div></div><button class="btn btn-primary mt-3">Registrar movimiento</button>
+        </EditForm>
+        <div class="card card-body"><div class="row g-3 mb-3"><div class="col-md-3"><label class="form-label">Buscar</label><input class="form-control" @bind="Busqueda" @bind:event="oninput" /></div><div class="col-md-2"><label class="form-label">Almacén</label><InputSelect class="form-select" @bind-Value="FiltroAlmacen"><option value="0">Todos</option>@foreach (var a in Datos.Almacenes) { <option value="@a.Id">@a.Nombre</option> }</InputSelect></div><div class="col-md-2"><label class="form-label">Producto</label><InputSelect class="form-select" @bind-Value="FiltroProducto"><option value="0">Todos</option>@foreach (var p in Datos.Productos) { <option value="@p.Id">@p.Nombre</option> }</InputSelect></div><div class="col-md-2"><label class="form-label">Desde (UTC)</label><InputDate class="form-control" @bind-Value="Desde" /></div><div class="col-md-2"><label class="form-label">Hasta (UTC)</label><InputDate class="form-control" @bind-Value="Hasta" /></div><div class="col-md-1 align-self-end"><button type="button" class="btn btn-outline-secondary" @onclick="LimpiarFiltros">Limpiar</button></div></div>
+        @if (!string.IsNullOrEmpty(Traza)) { <div class="alert alert-info" role="status">@Traza</div> }
+        <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Fecha</th><th>Producto / Almacén</th><th>Tipo</th><th>Motivo</th><th>Cantidad</th><th>Costo</th><th>Anterior</th><th>Posterior</th><th>Referencia</th></tr></thead><tbody>
+        @foreach (var line in KardexFiltrado()) { <tr><td>@line.Movimiento.Fecha.ToString("g")</td><td>@Datos.NombreProducto(line.Movimiento.ProductoId)<br /><small>@Datos.NombreAlmacen(line.Movimiento.AlmacenId)</small></td><td>@line.Movimiento.Tipo</td><td>@line.Movimiento.Motivo</td><td>@line.Movimiento.Cantidad</td><td>@Dinero(line.Movimiento.CostoUnitario)</td><td>@line.SaldoAnterior</td><td>@line.SaldoPosterior</td><td><button class="btn btn-link p-0" @onclick="() => MostrarTraza(line.Movimiento)">@Origen(line.Movimiento)</button></td></tr> }
+        </tbody></table></div></div>
+        break;
+
+    case "reposiciones":
+        <h2>Reposiciones</h2><p class="text-muted">Solicita, aprueba y recibe mercadería de proveedores.</p>
+        <EditForm Model="Form" OnValidSubmit="CrearReposicion" class="card card-body mb-3"><DataAnnotationsValidator /><ValidationSummary /><h3 class="h5">Nueva reposición</h3><div class="row g-3"><div class="col-md-4"><label class="form-label">Proveedor</label><InputSelect class="form-select" @bind-Value="Form.ReferenciaId"><option value="0">Seleccione…</option>@for (var i=0;i<Datos.Proveedores.Length;i++) { <option value="@(i+1)">@Datos.Proveedores[i]</option> }</InputSelect></div><div class="col-md-8"><label class="form-label">Observación</label><InputText class="form-control" @bind-Value="Form.Observacion" /></div></div>@DetalleEditor()<button class="btn btn-primary mt-3">Crear reposición</button></EditForm>
+        <TablaDocumentos Reposiciones="Datos.Reposiciones" OnAction="AccionReposicion" />
+        break;
+
+    case "reservas":
+        <h2>Reservas</h2><p class="text-muted">Separa unidades disponibles para tus clientes.</p>
+        <EditForm Model="Form" OnValidSubmit="CrearReserva" class="card card-body mb-3"><DataAnnotationsValidator /><ValidationSummary /><h3 class="h5">Nueva reserva</h3><div class="row g-3"><div class="col-md-3"><label class="form-label">Cliente</label><InputSelect class="form-select" @bind-Value="Form.ReferenciaId"><option value="0">Seleccione…</option>@for (var i=0;i<Datos.Clientes.Length;i++) { <option value="@(i+1)">@Datos.Clientes[i]</option> }</InputSelect></div><div class="col-md-3"><label class="form-label">Venta opcional</label><InputSelect class="form-select" @bind-Value="Form.VentaId"><option value="">Sin venta</option>@foreach (var v in Datos.Ventas) { <option value="@v.Id">@v.Nombre</option> }</InputSelect></div><div class="col-md-3"><label class="form-label">Expiración opcional</label><InputDate class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="Form.Expira" /></div><div class="col-md-3"><label class="form-label">Observación</label><InputText class="form-control" @bind-Value="Form.Observacion" /></div></div>@DetalleEditor(includeCost: false)<button class="btn btn-primary mt-3">Crear reserva</button></EditForm>
+        <TablaDocumentos Reservas="Datos.Reservas" OnAction="AccionReserva" />
+        break;
+
+    case "devoluciones":
+        <h2>Devoluciones</h2><p class="text-muted">Valida el origen y decide el reintegro al almacén.</p>
+        <EditForm Model="Form" OnValidSubmit="CrearDevolucion" class="card card-body mb-3"><DataAnnotationsValidator /><ValidationSummary /><h3 class="h5">Nueva devolución</h3><div class="row g-3"><div class="col-md-3"><label class="form-label">Venta de origen</label><InputSelect class="form-select" @bind-Value="Form.ReferenciaId"><option value="0">Seleccione…</option>@foreach (var v in Datos.Ventas) { <option value="@v.Id">@v.Nombre</option> }</InputSelect></div><div class="col-md-3"><label class="form-label">Garantía opcional</label><InputSelect class="form-select" @bind-Value="Form.GarantiaId"><option value="">Sin garantía</option>@foreach (var g in Datos.Garantias) { <option value="@g.Id">@g.Nombre</option> }</InputSelect></div><div class="col-md-2"><label class="form-label">Tipo</label><InputText class="form-control" maxlength="20" @bind-Value="Form.TipoDevolucion" /></div><div class="col-md-4"><label class="form-label">Motivo</label><InputText class="form-control" @bind-Value="Form.Observacion" /></div></div>
+            @DetalleEditor(includeCost: false, includeReturn: true)<button class="btn btn-primary mt-3">Crear devolución</button></EditForm><TablaDocumentos Devoluciones="Datos.Devoluciones" OnAction="AccionDevolucion" />
+        break;
+
+    case "reportes":
+        <h2>Reportes y auditoría</h2><p class="text-muted">REP-INV-001 · Kardex físico y valorado</p>
+        <div class="card card-body mb-3"><div class="row g-3 align-items-end"><div class="col-md-3"><label class="form-label">Desde (UTC)</label><InputDate class="form-control" @bind-Value="Desde" /></div><div class="col-md-3"><label class="form-label">Hasta (UTC)</label><InputDate class="form-control" @bind-Value="Hasta" /></div><div class="col-md-3"><label class="form-label">Almacén</label><InputSelect class="form-select" @bind-Value="FiltroAlmacen"><option value="0">Todos</option>@foreach (var a in Datos.Almacenes) { <option value="@a.Id">@a.Nombre</option> }</InputSelect></div><div class="col-md-3"><label class="form-label">Producto</label><InputSelect class="form-select" @bind-Value="FiltroProducto"><option value="0">Todos</option>@foreach (var p in Datos.Productos) { <option value="@p.Id">@p.Nombre</option> }</InputSelect></div></div><button class="btn btn-primary mt-3" @onclick="ExportarCsv">Generar CSV</button>
+        @if (ReporteFilas is not null) { <a class="btn btn-outline-primary mt-3" href="@CsvUri" download="REP-INV-001.csv">Descargar CSV</a><div class="table-responsive mt-3"><table class="table table-sm"><thead><tr><th>Fecha</th><th>Producto</th><th>Almacén</th><th>Movimiento</th><th>Cantidad</th><th>Saldo</th><th>Valor</th></tr></thead><tbody>@foreach (var l in ReporteFilas) { <tr><td>@l.Movimiento.Fecha.ToString("g")</td><td>@Datos.NombreProducto(l.Movimiento.ProductoId)</td><td>@Datos.NombreAlmacen(l.Movimiento.AlmacenId)</td><td>@l.Movimiento.Tipo · @l.Movimiento.Motivo</td><td>@l.Movimiento.Cantidad</td><td>@l.SaldoAnterior → @l.SaldoPosterior</td><td>@Dinero(l.Valor)</td></tr> }</tbody></table></div> }
+        </div>
+        <div class="card card-body"><h3 class="h5">Auditoría de demostración</h3><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Fecha</th><th>Acción</th><th>Motivo</th></tr></thead><tbody>@foreach (var a in Datos.Auditoria.Reverse()) { <tr><td>@a.Fecha.ToString("g")</td><td>@a.Accion</td><td>@a.Motivo</td></tr> }</tbody></table></div></div>
+        break;
+
+    default:
+        <h2>Resumen general</h2><p class="text-muted">@Empresa · Indicadores y actividad de inventario.</p>
+        <div class="row g-3 mb-4"><div class="col-md-3"><div class="card card-body"><span>Stock disponible</span><strong class="fs-3">@TotalUnits</strong><small>Unidades listas para entregar</small></div></div><div class="col-md-3"><div class="card card-body"><span>Valor de referencia</span><strong class="fs-3">@Dinero(StockValue)</strong><small>Stock físico × costo de catálogo</small></div></div><div class="col-md-3"><div class="card card-body"><span>Unidades reservadas</span><strong class="fs-3">@ReservedUnits</strong><small>Reservas activas sin expirar</small></div></div><div class="col-md-3"><div class="card card-body"><span>Alertas de stock</span><strong class="fs-3">@LowCount</strong><small>Pares producto / almacén bajo 10</small></div></div></div>
+        <div class="row g-3"><div class="col-lg-7"><div class="card card-body"><h3 class="h5">Necesitan atención</h3><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Producto</th><th>Almacén</th><th>Físico</th><th>Reservado</th><th>Disponible</th></tr></thead><tbody>@foreach (var s in Datos.Existencias().Where(s => s.Disponible <= 10)) { <tr><td>@Datos.NombreProducto(s.ProductoId)</td><td>@Datos.NombreAlmacen(s.AlmacenId)</td><td>@s.Fisico</td><td>@s.Reservado</td><td>@s.Disponible</td></tr> }</tbody></table></div></div></div><div class="col-lg-5"><div class="card card-body"><h3 class="h5">Actividad reciente</h3>@foreach (var m in Datos.Movimientos.OrderByDescending(m => m.Fecha).ThenByDescending(m => m.Id).Take(5)) { <p class="mb-2"><strong>@Datos.NombreProducto(m.ProductoId)</strong> · @m.Tipo @m.Cantidad <small class="text-muted">@m.Motivo · @m.Fecha.ToString("g")</small></p> }</div></div></div>
+        <p class="text-muted mt-3">Los umbrales (crítico ≤ 3, bajo ≤ 10) son indicadores visuales. El valor de referencia no reemplaza una valoración contable.</p>
+        break;
 }
 
 @code {
-    private List<ProductoDto>? filas;
-    private string? error;
+    [Parameter] public string? Seccion { get; set; }
+    private string SeccionActual => Secciones.Any(s => s.Key == Seccion) ? Seccion! : "resumen";
+    private string Titulo => Secciones.First(s => s.Key == SeccionActual).Value;
+    private static readonly (string Key, string Value)[] Secciones = [("resumen","Resumen"),("almacenes","Almacenes"),("productos","Productos"),("existencias","Existencias"),("kardex","Kardex"),("reposiciones","Reposiciones"),("reservas","Reservas"),("devoluciones","Devoluciones"),("reportes","Reportes y auditoría")];
+    private string Empresa => "Comercial Nexo · Demostración";
+    private string? Mensaje, Error;
+    private string? Traza;
+    private string Busqueda = "";
+    private int FiltroAlmacen, FiltroProducto;
+    private DateOnly? Desde, Hasta;
+    private List<LineaReporteInventario>? ReporteFilas;
+    private int TotalUnits => Datos.Existencias().Sum(s => s.Disponible);
+    private int ReservedUnits => Datos.Existencias().Sum(s => s.Reservado);
+    private decimal StockValue => Datos.Existencias().Sum(s => s.Fisico * (Datos.Productos.FirstOrDefault(p => p.Id == s.ProductoId)?.CostoUnitario ?? 0));
+    private int LowCount => Datos.Existencias().Count(s => s.Disponible <= 10);
+    private string CsvUri => "data:text/csv;charset=utf-8," + Uri.EscapeDataString("Fecha,Producto,Almacen,Tipo,Motivo,Cantidad,Costo,Saldo anterior,Saldo posterior,Valor\r\n" + string.Join("\r\n", (ReporteFilas ?? []).Select(l => $"{l.Movimiento.Fecha:O},\"{Datos.NombreProducto(l.Movimiento.ProductoId)}\",\"{Datos.NombreAlmacen(l.Movimiento.AlmacenId)}\",{l.Movimiento.Tipo},{l.Movimiento.Motivo},{l.Movimiento.Cantidad},{l.Movimiento.CostoUnitario},{l.SaldoAnterior},{l.SaldoPosterior},{l.Valor}")));
+    private ProductoInventario Producto = new();
+    private AlmacenInventario Almacen = new();
+    private FormInventario Form = new();
+    private List<DetalleInventario> Detalles = [new()];
 
-    protected override async Task OnInitializedAsync()
+    private bool Coincide(string text) => string.IsNullOrWhiteSpace(Busqueda) || text.Contains(Busqueda, StringComparison.CurrentCultureIgnoreCase);
+    private static string Estado(bool activo) => activo ? "Activo" : "Inactivo";
+    private static string Dinero(decimal value) => value.ToString("C2", CultureInfo.GetCultureInfo("es-EC"));
+    private string Origen(MovimientoInventario m) => m.ReposicionId is int r ? $"Reposición #{r}" : m.ReservaId is int s ? $"Reserva #{s}" : m.DevolucionId is int d ? $"Devolución #{d}" : m.Observacion;
+    private RenderFragment ProductoAlmacenCantidad() => @<>
+        <div class="col-md-3"><label class="form-label">Producto</label><InputSelect class="form-select" @bind-Value="Form.ProductoId"><option value="0">Seleccione…</option>@foreach (var p in Datos.Productos.Where(p => p.Tipo == "BIEN" && p.Activo)) { <option value="@p.Id">@p.Nombre</option> }</InputSelect></div>
+        <div class="col-md-3"><label class="form-label">Almacén</label><InputSelect class="form-select" @bind-Value="Form.AlmacenId"><option value="0">Seleccione…</option>@foreach (var a in Datos.Almacenes.Where(a => a.Activo)) { <option value="@a.Id">@a.Nombre</option> }</InputSelect></div>
+        <div class="col-md-2"><label class="form-label">Cantidad</label><InputNumber class="form-control" min="1" @bind-Value="Form.Cantidad" /></div>
+    </>;
+    private RenderFragment DetalleEditor(bool includeCost = true, bool includeReturn = false) => @<>
+        <div class="d-flex justify-content-between align-items-center mt-3"><strong>Detalles de producto</strong><button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Detalles.Add(new())">Agregar detalle</button></div>
+        @for (var i = 0; i < Detalles.Count; i++)
+        {
+            var index = i;
+            <div class="row g-2 mt-1 align-items-end"><div class="col-md-3"><label class="form-label">Producto</label><InputSelect class="form-select" @bind-Value="Detalles[index].ProductoId"><option value="0">Seleccione…</option>@foreach (var p in Datos.Productos.Where(p => p.Tipo == "BIEN" && p.Activo)) { <option value="@p.Id">@p.Nombre</option> }</InputSelect></div><div class="col-md-3"><label class="form-label">Almacén</label><InputSelect class="form-select" @bind-Value="Detalles[index].AlmacenId"><option value="0">Seleccione…</option>@foreach (var a in Datos.Almacenes.Where(a => a.Activo)) { <option value="@a.Id">@a.Nombre</option> }</InputSelect></div><div class="col-md-2"><label class="form-label">Cantidad</label><InputNumber class="form-control" min="1" @bind-Value="Detalles[index].Cantidad" /></div>
+            @if (includeCost) { <div class="col-md-2"><label class="form-label">Costo</label><InputNumber class="form-control" min="0" step="0.01" @bind-Value="Detalles[index].CostoUnitario" /></div> }
+            @if (includeReturn) { <div class="col-md-2"><label class="form-label">Condición</label><InputText class="form-control" @bind-Value="Detalles[index].Condicion" /></div><div class="col-md-2 form-check"><InputCheckbox class="form-check-input" @bind-Value="Detalles[index].ReintegrarStock" /><label class="form-check-label">Reintegrar stock</label></div> }
+            @if (Detalles.Count > 1) { <div class="col-md-1"><button type="button" class="btn btn-outline-danger" aria-label="Quitar detalle" @onclick="() => Detalles.RemoveAt(index)">Quitar</button></div> }
+            </div>
+        }
+    </>;
+
+    private void GuardarAlmacen() => Ejecutar(() => { Datos.GuardarAlmacen(Almacen); Almacen = new(); Mensaje = "Almacén guardado."; });
+    private void GuardarProducto() => Ejecutar(() => { Datos.GuardarProducto(Producto); Producto = new(); Mensaje = "Producto guardado."; });
+    private void EditarAlmacen(AlmacenInventario a) => Almacen = new() { Id=a.Id, Codigo=a.Codigo, Nombre=a.Nombre, Direccion=a.Direccion, Activo=a.Activo };
+    private void EditarProducto(ProductoInventario p) => Producto = new() { Id=p.Id, CodigoSku=p.CodigoSku, Nombre=p.Nombre, Descripcion=p.Descripcion, Tipo=p.Tipo, PrecioUnitario=p.PrecioUnitario, CostoUnitario=p.CostoUnitario, TasaIva=p.TasaIva, Activo=p.Activo };
+    private void ResetAlmacen() { Almacen = new(); LimpiarMensajes(); }
+    private void ResetProducto() { Producto = new(); LimpiarMensajes(); }
+    private void RegistrarMovimiento() => Ejecutar(() => { Datos.RegistrarMovimiento(Form.ProductoId, Form.AlmacenId, Form.TipoMovimiento, Form.MotivoMovimiento, Form.Cantidad, Form.Costo, Form.Observacion); Form = new(); Mensaje = "Movimiento registrado."; });
+    private void CrearReposicion() => Ejecutar(() => { var lines = Detalles.Where(d => d.ProductoId != 0 || d.AlmacenId != 0).ToList(); if (Form.ProductoId != 0 || Form.AlmacenId != 0) lines.Insert(0, new() { ProductoId=Form.ProductoId, AlmacenId=Form.AlmacenId, Cantidad=Form.Cantidad, CostoUnitario=Form.Costo }); Datos.CrearReposicion(Form.ReferenciaId, lines, Form.Observacion); ResetDocumento("Reposición creada."); });
+    private void CrearReserva() => Ejecutar(() => { var lines = Detalles.Where(d => d.ProductoId != 0 || d.AlmacenId != 0).ToList(); if (Form.ProductoId != 0 || Form.AlmacenId != 0) lines.Insert(0, new() { ProductoId=Form.ProductoId, AlmacenId=Form.AlmacenId, Cantidad=Form.Cantidad }); Datos.CrearReserva(Form.ReferenciaId, Form.VentaId, Form.Expira, lines, Form.Observacion); ResetDocumento("Reserva creada."); });
+    private void CrearDevolucion() => Ejecutar(() => { var lines = Detalles.Where(d => d.ProductoId != 0 || d.AlmacenId != 0).ToList(); Datos.CrearDevolucion(Form.ReferenciaId, Form.GarantiaId, Form.TipoDevolucion, Form.Observacion, lines); ResetDocumento("Devolución registrada para aprobación."); });
+    private void ResetDocumento(string message) { Form = new(); Detalles = [new()]; Mensaje = message; }
+    private void AccionReposicion((int Id, string Action) data) => Ejecutar(() => { Datos.ProcesarReposicion(data.Id, data.Action); Mensaje = $"Reposición {data.Action}."; });
+    private void AccionReserva((int Id, string Action) data) => Ejecutar(() => { Datos.ProcesarReserva(data.Id, data.Action); Mensaje = $"Reserva {data.Action}."; });
+    private void AccionDevolucion((int Id, string Action) data) => Ejecutar(() => { Datos.ProcesarDevolucion(data.Id, data.Action); Mensaje = $"Devolución {data.Action}."; });
+    private void ExportarCsv()
     {
-        try
-        {
-            filas = await Http.GetFromJsonAsync<List<ProductoDto>>("api/productos");
-        }
-        catch (Exception ex)
-        {
-            error = $"No se pudo cargar desde la API: {ex.Message}";
-        }
+        Ejecutar(() => { ReporteFilas = Datos.Reporte(Desde, Hasta, FiltroProducto == 0 ? null : FiltroProducto, FiltroAlmacen == 0 ? null : FiltroAlmacen).ToList(); Datos.RegistrarConsulta("Generar REP-INV-001", "Consulta de Kardex y valor por movimiento"); Mensaje = $"Reporte actualizado: {ReporteFilas.Count} movimientos."; });
     }
+    private List<LineaReporteInventario> KardexFiltrado() => Datos.Reporte(null, null, null, null).Where(l => (FiltroAlmacen == 0 || l.Movimiento.AlmacenId == FiltroAlmacen) && (FiltroProducto == 0 || l.Movimiento.ProductoId == FiltroProducto) && (Desde is null || DateOnly.FromDateTime(l.Movimiento.Fecha) >= Desde) && (Hasta is null || DateOnly.FromDateTime(l.Movimiento.Fecha) <= Hasta) && Coincide($"{Datos.NombreProducto(l.Movimiento.ProductoId)} {l.Movimiento.Motivo} {l.Movimiento.Id}")).ToList();
+    private void MostrarTraza(MovimientoInventario m) => Traza = m.ReposicionId is int r ? Datos.Trazabilidad("reposicion", r) : m.ReservaId is int s ? Datos.Trazabilidad("reserva", s) : m.DevolucionId is int d ? Datos.Trazabilidad("devolucion", d) : Datos.Trazabilidad("movimiento", m.Id);
+    private void LimpiarFiltros() { Busqueda = ""; FiltroAlmacen = 0; FiltroProducto = 0; Desde = null; Hasta = null; Traza = null; }
+    private void Ejecutar(Action action) { Error = null; Mensaje = null; try { action(); } catch (Exception ex) { Error = ex.Message; } }
+    private void LimpiarMensajes() { Error = null; Mensaje = null; }
+    protected override void OnParametersSet() { Busqueda = ""; LimpiarMensajes(); }
 }
