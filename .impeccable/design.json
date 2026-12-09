@@ -1,0 +1,431 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T01:14:20+00:00",
+  "title": "Design System: Sistema de Ventas",
+  "extensions": {
+    "colorMeta": {
+      "azul-imprenta": {
+        "role": "primary",
+        "displayName": "Azul de imprenta",
+        "canonical": "#1F3F9E",
+        "tonalRamp": [
+          "#09132F",
+          "#10204F",
+          "#162C6F",
+          "#1C398E",
+          "#4C65B1",
+          "#8495CA",
+          "#BCC5E2",
+          "#E9ECF5"
+        ]
+      },
+      "azul-imprenta-oscuro": {
+        "role": "primary",
+        "displayName": "Azul de imprenta oscuro",
+        "canonical": "#17307A",
+        "tonalRamp": [
+          "#070E25",
+          "#0C183D",
+          "#102255",
+          "#152B6E",
+          "#455995",
+          "#7F8DB6",
+          "#B9C1D7",
+          "#E8EAF2"
+        ]
+      },
+      "azul-suave": {
+        "role": "primary",
+        "displayName": "Azul suave",
+        "canonical": "#E6EBF8",
+        "tonalRamp": [
+          "#45464A",
+          "#73767C",
+          "#A1A4AE",
+          "#CFD4DF",
+          "#EBEFF9",
+          "#F1F4FB",
+          "#F8F9FD",
+          "#FCFDFE"
+        ]
+      },
+      "regla": {
+        "role": "neutral",
+        "displayName": "Regla fina",
+        "canonical": "#C9D3F0",
+        "tonalRamp": [
+          "#3C3F48",
+          "#646A78",
+          "#8D94A8",
+          "#B5BED8",
+          "#D4DCF3",
+          "#E1E7F7",
+          "#EFF2FA",
+          "#FAFBFE"
+        ]
+      },
+      "rojo-serie": {
+        "role": "secondary",
+        "displayName": "Rojo de serie",
+        "canonical": "#C8102E",
+        "tonalRamp": [
+          "#3C050E",
+          "#640817",
+          "#8C0B20",
+          "#B40E29",
+          "#D34058",
+          "#E17C8C",
+          "#EEB7C0",
+          "#FAE7EA"
+        ]
+      },
+      "copia-amarilla": {
+        "role": "tertiary",
+        "displayName": "Copia amarilla",
+        "canonical": "#FFF1A8",
+        "tonalRamp": [
+          "#4C4832",
+          "#807854",
+          "#B2A976",
+          "#E6D997",
+          "#FFF4B9",
+          "#FFF7CF",
+          "#FFFBE5",
+          "#FFFEF6"
+        ]
+      },
+      "copia-amarilla-tinta": {
+        "role": "tertiary",
+        "displayName": "Tinta de copia amarilla",
+        "canonical": "#6B4E00",
+        "tonalRamp": [
+          "#201700",
+          "#362700",
+          "#4B3700",
+          "#604600",
+          "#897133",
+          "#AE9E73",
+          "#D3CAB2",
+          "#F0EDE6"
+        ]
+      },
+      "copia-rosada": {
+        "role": "tertiary",
+        "displayName": "Copia rosada",
+        "canonical": "#F9D3DA",
+        "tonalRamp": [
+          "#4B3F41",
+          "#7C6A6D",
+          "#AE9499",
+          "#E0BEC4",
+          "#FADCE1",
+          "#FCE7EB",
+          "#FDF2F4",
+          "#FEFBFB"
+        ]
+      },
+      "copia-rosada-tinta": {
+        "role": "tertiary",
+        "displayName": "Tinta de copia rosada",
+        "canonical": "#8F0B21",
+        "tonalRamp": [
+          "#2B030A",
+          "#480610",
+          "#640817",
+          "#810A1E",
+          "#A53C4D",
+          "#C17985",
+          "#DDB6BC",
+          "#F4E7E9"
+        ]
+      },
+      "copia-verde": {
+        "role": "tertiary",
+        "displayName": "Copia verde",
+        "canonical": "#DDF0E3",
+        "tonalRamp": [
+          "#424844",
+          "#6E7872",
+          "#9BA89F",
+          "#C7D8CC",
+          "#E4F3E9",
+          "#ECF7F0",
+          "#F5FAF7",
+          "#FCFEFC"
+        ]
+      },
+      "copia-verde-tinta": {
+        "role": "tertiary",
+        "displayName": "Tinta de copia verde",
+        "canonical": "#14613B",
+        "tonalRamp": [
+          "#061D12",
+          "#0A301E",
+          "#0E4429",
+          "#125735",
+          "#438162",
+          "#7EA893",
+          "#B8D0C4",
+          "#E8EFEB"
+        ]
+      },
+      "papel": {
+        "role": "neutral",
+        "displayName": "Papel bond",
+        "canonical": "#FBFBF8",
+        "tonalRamp": [
+          "#4B4B4A",
+          "#7E7E7C",
+          "#B0B0AE",
+          "#E2E2DF",
+          "#FCFCF9",
+          "#FDFDFB",
+          "#FEFEFD",
+          "#FFFFFE"
+        ]
+      },
+      "fondo": {
+        "role": "neutral",
+        "displayName": "Mesa",
+        "canonical": "#F1F2EE",
+        "tonalRamp": [
+          "#484947",
+          "#787977",
+          "#A9A9A7",
+          "#D9DAD6",
+          "#F4F5F1",
+          "#F7F8F6",
+          "#FBFBFA",
+          "#FEFEFD"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#14161A",
+        "tonalRamp": [
+          "#060708",
+          "#0A0B0D",
+          "#0E0F12",
+          "#121417",
+          "#434548",
+          "#7E7F81",
+          "#B8B9BA",
+          "#E8E8E8"
+        ]
+      },
+      "tenue": {
+        "role": "neutral",
+        "displayName": "Tinta tenue",
+        "canonical": "#5A6172",
+        "tonalRamp": [
+          "#1B1D22",
+          "#2D3039",
+          "#3F4450",
+          "#515767",
+          "#7B818E",
+          "#A4A8B1",
+          "#CED0D5",
+          "#EEEFF1"
+        ]
+      },
+      "menu-texto": {
+        "role": "neutral",
+        "displayName": "Texto de menú",
+        "canonical": "#DCE3F7",
+        "tonalRamp": [
+          "#42444A",
+          "#6E727C",
+          "#9A9FAD",
+          "#C6CCDE",
+          "#E3E9F9",
+          "#ECF0FB",
+          "#F4F7FD",
+          "#FCFCFE"
+        ]
+      },
+      "menu-grupo": {
+        "role": "neutral",
+        "displayName": "Grupo de menú",
+        "canonical": "#AFC0EE",
+        "tonalRamp": [
+          "#353A47",
+          "#586077",
+          "#7A86A7",
+          "#9EADD6",
+          "#BFCDF1",
+          "#D3DCF6",
+          "#E7ECFA",
+          "#F7F9FD"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Título de página",
+        "purpose": "Un h1 por página."
+      },
+      "total": {
+        "displayName": "Total",
+        "purpose": "Total de la venta en el detalle y el cobro."
+      },
+      "title": {
+        "displayName": "Subtítulo",
+        "purpose": "Subtítulos dentro de un recuadro."
+      },
+      "body": {
+        "displayName": "Cuerpo",
+        "purpose": "Texto corriente con cifras tabulares."
+      },
+      "label": {
+        "displayName": "Etiqueta de recuadro",
+        "purpose": "Títulos de recuadro y grupos del menú, en mayúsculas espaciadas."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "progreso-carga",
+        "value": "stroke-dasharray 0.05s ease-in-out",
+        "purpose": "Solo el anillo de carga inicial de Blazor; se quita con prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "celular",
+        "value": "600px"
+      },
+      {
+        "name": "angosto",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de la vista (Cobrar, Nueva venta); una por vista.",
+      "html": "<button class=\"ds-boton ds-boton-primario\">Cobrar</button>",
+      "css": ".ds-boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--tinta,#14161A);border-radius:2px;background:#FFFFFF;color:var(--tinta,#14161A);font:600 15px 'Libre Franklin',system-ui,sans-serif;cursor:pointer}.ds-boton-primario{background:var(--azul,#1F3F9E);border-color:var(--azul,#1F3F9E);color:#FFFFFF;font-weight:700}.ds-boton-primario:hover{background:var(--azul-oscuro,#17307A);border-color:var(--azul-oscuro,#17307A)}.ds-boton:focus-visible{outline:2px solid var(--azul,#1F3F9E);outline-offset:2px}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Acciones secundarias: blanco con borde de tinta.",
+      "html": "<button class=\"ds-boton\">Historial de ventas</button>",
+      "css": ".ds-boton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--tinta,#14161A);border-radius:2px;background:#FFFFFF;color:var(--tinta,#14161A);font:600 15px 'Libre Franklin',system-ui,sans-serif;cursor:pointer}.ds-boton:hover{background:var(--azul-suave,#E6EBF8)}.ds-boton:focus-visible{outline:2px solid var(--azul,#1F3F9E);outline-offset:2px}"
+    },
+    {
+      "name": "Botón Anular",
+      "kind": "button",
+      "refersTo": "button-anular",
+      "description": "Solo para anular una venta.",
+      "html": "<button class=\"ds-boton-anular\">Anular venta</button>",
+      "css": ".ds-boton-anular{min-height:44px;padding:0 16px;border:1px solid var(--rojo,#C8102E);border-radius:2px;background:var(--rojo,#C8102E);color:#FFFFFF;font:700 15px 'Libre Franklin',system-ui,sans-serif;cursor:pointer}.ds-boton-anular:hover{background:var(--rosa-tinta,#8F0B21);border-color:var(--rosa-tinta,#8F0B21)}.ds-boton-anular:focus-visible{outline:2px solid var(--azul,#1F3F9E);outline-offset:2px}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo con etiqueta encima, 44 px.",
+      "html": "<label class=\"ds-campo\">Monto recibido<input class=\"ds-entrada\" placeholder=\"0,00\"></label>",
+      "css": ".ds-campo{display:flex;flex-direction:column;gap:6px;font:700 13px 'Libre Franklin',system-ui,sans-serif;color:var(--tinta,#14161A)}.ds-entrada{min-height:44px;padding:0 12px;border:1px solid #8C97B8;border-radius:2px;background:#FFFFFF;font:400 15px 'Libre Franklin',system-ui,sans-serif;color:var(--tinta,#14161A)}.ds-entrada:focus{outline:2px solid var(--azul,#1F3F9E);outline-offset:1px;border-color:var(--azul,#1F3F9E)}"
+    },
+    {
+      "name": "Recuadro",
+      "kind": "card",
+      "refersTo": "caja",
+      "description": "Bloque de contenido: papel con regla azul y título en etiqueta.",
+      "html": "<section class=\"ds-caja\"><h2 class=\"ds-caja-titulo\">Ventas por terminar</h2><div class=\"ds-caja-cuerpo\">Contenido</div></section>",
+      "css": ".ds-caja{background:var(--papel,#FBFBF8);border:1px solid var(--azul,#1F3F9E);border-radius:2px;font:400 15px 'Libre Franklin',system-ui,sans-serif;color:var(--tinta,#14161A)}.ds-caja-titulo{margin:0;padding:7px 14px;border-bottom:1px solid var(--regla,#C9D3F0);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--azul,#1F3F9E)}.ds-caja-cuerpo{padding:14px}"
+    },
+    {
+      "name": "Sellos de estado",
+      "kind": "chip",
+      "refersTo": "estado-confirmada",
+      "description": "Copias de color: borrador amarilla, confirmada verde, anulada rosada.",
+      "html": "<span class=\"ds-estado ds-sin-cobrar\">Borrador</span> <span class=\"ds-estado ds-cobrada\">Confirmada</span> <span class=\"ds-estado ds-anulada\">Anulada</span>",
+      "css": ".ds-estado{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border:1px solid currentColor;border-radius:2px;font:700 12px 'Libre Franklin',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}.ds-cobrada{background:var(--verde,#DDF0E3);color:var(--verde-tinta,#14613B)}.ds-sin-cobrar{background:var(--amarillo,#FFF1A8);color:var(--amarillo-tinta,#6B4E00)}.ds-anulada{background:var(--rosa,#F9D3DA);color:var(--rosa-tinta,#8F0B21)}"
+    },
+    {
+      "name": "Aviso de error",
+      "kind": "custom",
+      "refersTo": "aviso-error",
+      "description": "Error en papel con regla roja; nunca rosado.",
+      "html": "<div class=\"ds-aviso-error\" role=\"alert\"><strong>No se confirmó.</strong> La API todavía no tiene la ruta para confirmar ventas.</div>",
+      "css": ".ds-aviso-error{padding:12px 14px;border:1px solid var(--rojo,#C8102E);border-radius:2px;background:var(--papel,#FBFBF8);color:var(--rosa-tinta,#8F0B21);font:400 14px/1.45 'Libre Franklin',system-ui,sans-serif}.ds-aviso-error strong{font-weight:800}"
+    },
+    {
+      "name": "Pasos de la venta",
+      "kind": "custom",
+      "refersTo": "pasos",
+      "description": "Caja segmentada con el paso actual en azul.",
+      "html": "<ol class=\"ds-pasos\"><li class=\"ds-hecho\">1 Cliente</li><li aria-current=\"step\">2 Productos</li><li>3 Cobro</li></ol>",
+      "css": ".ds-pasos{list-style:none;margin:0;padding:0;display:inline-flex;border:1px solid var(--azul,#1F3F9E);border-radius:2px;background:var(--papel,#FBFBF8);font:600 15px 'Libre Franklin',system-ui,sans-serif}.ds-pasos li{display:flex;align-items:center;min-height:40px;padding:0 16px;color:var(--tenue,#5A6172)}.ds-pasos li+li{border-left:1px solid var(--azul,#1F3F9E)}.ds-pasos .ds-hecho{color:var(--azul,#1F3F9E)}.ds-pasos li[aria-current=step]{background:var(--azul,#1F3F9E);color:#FFFFFF;font-weight:700}"
+    },
+    {
+      "name": "Menú",
+      "kind": "nav",
+      "refersTo": "menu",
+      "description": "Riel de imprenta azul con ítem activo en papel.",
+      "html": "<nav class=\"ds-menu\"><a class=\"ds-menu-item ds-activo\" href=\"#\">Inicio</a><div class=\"ds-menu-grupo\">Ventas</div><a class=\"ds-menu-item\" href=\"#\">Nueva venta</a><a class=\"ds-menu-item\" href=\"#\">Historial de ventas</a></nav>",
+      "css": ".ds-menu{display:flex;flex-direction:column;gap:2px;width:232px;padding:20px 14px;box-sizing:border-box;background:var(--azul,#1F3F9E);font:500 15px 'Libre Franklin',system-ui,sans-serif}.ds-menu-grupo{padding:16px 10px 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#AFC0EE}.ds-menu-item{display:flex;align-items:center;min-height:42px;padding:0 10px;border-radius:2px;color:#DCE3F7;text-decoration:none}.ds-menu-item:hover{background:#2A4BAE;color:#FFFFFF}.ds-menu-item:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}.ds-activo{background:var(--papel,#FBFBF8);color:var(--azul,#1F3F9E);font-weight:700}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Talonario de facturas",
+    "overview": "Cada venta es un documento numerado. El sistema se lee como un talonario preimpreso: hojas de papel bond sobre una mesa clara, reglas y títulos impresos en azul de imprenta, el número de serie en rojo y copias de color (amarilla, verde, rosada) que dicen en qué estado está cada documento. No es un panel gris con un acento azul; es un formulario que el cajero llena y el evaluador puede recorrer caso de uso por caso de uso.\n\nLa densidad es de mostrador: controles de 44 px como mínimo, total de la venta a 44 px, cifras tabulares en todo el sistema para que las columnas de dinero se alineen. Las piezas son recuadros con regla azul de 1 px y esquinas casi rectas (2 px); las celdas de una rejilla comparten la regla en lugar de flotar como tarjetas separadas. No hay sombras: la profundidad la dan el papel sobre el fondo y las reglas.\n\nLos ocho módulos comparten este sistema. Las páginas que todavía usan clases de Bootstrap toman la misma paleta porque `app.css` vuelve a tematizar sus variables (`--bs-*`), `.table`, `.alert-danger` y `.btn-primary`.",
+    "keyCharacteristics": [
+      "Papel bond sobre mesa, tinta casi negra, azul de imprenta para estructura y acción principal.",
+      "Rojo de serie reservado al número de documento y a la anulación.",
+      "El estado se lleva en copias de color con sello de borde fino, nunca solo con texto.",
+      "Libre Franklin autoalojada en todo, con cifras tabulares.",
+      "Recuadros de 2 px de radio con reglas compartidas; cero sombras."
+    ],
+    "rules": [
+      {
+        "name": "La regla de la serie roja",
+        "body": "El rojo marca números de documento y anulación. Si algo es rojo y no es un número ni anula, está mal.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla de las copias",
+        "body": "Amarillo = borrador o pendiente; verde = confirmada o caja abierta; rosado = anulada y nada más. Un color de copia nunca decora.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del error en papel",
+        "body": "Un error no se pinta de rosado: va sobre papel, con regla roja y texto copia-rosada-tinta, para no confundirse con una venta anulada.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla de las cifras tabulares",
+        "body": "`font-variant-numeric: tabular-nums` está en `body`; montos y cantidades van alineados a la derecha (`.numero`). No se cambia por módulo.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla sin sombra",
+        "body": "Si algo necesita separarse, lleva regla, no sombra.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** tomar todo color de las variables de `:root` en `app.css`.",
+      "**Do** envolver cada bloque de contenido en un recuadro (caja) con su título en etiqueta azul.",
+      "**Do** mostrar el estado de un documento con el sello de su copia (Borrador, Confirmada, Anulada).",
+      "**Do** mostrar los tres estados de cada lista: cargando, vacío con siguiente paso y error en papel con regla roja.",
+      "**Do** dejar la venta anulada a la vista en su copia rosada; nada desaparece.",
+      "**Do** mantener 44 px como alto mínimo de cualquier control."
+    ],
+    "donts": [
+      "**Don't** usar rojo fuera de números de documento y anulación.",
+      "**Don't** usar rosado fuera del estado anulada.",
+      "**Don't** pintar un error de rosado ni de rojo lleno.",
+      "**Don't** agregar colores, sombras ni radios mayores a 2 px fuera de los tokens.",
+      "**Don't** separar celdas de una rejilla en tarjetas flotantes; comparten regla."
+    ]
+  }
+}
