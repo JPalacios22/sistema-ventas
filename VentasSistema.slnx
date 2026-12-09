@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VentasSistema.Api/VentasSistema.Api.csproj" />
-    <Project Path="src/VentasSistema.Web/VentasSistema.Web.csproj" />
+    <Project Path="src/VentasSistema.Web/VentasSistema.Web.csproj">
+      <BuildDependency Project="src/VentasSistema.Api/VentasSistema.Api.csproj" />
+    </Project>
   </Folder>
 </Solution>

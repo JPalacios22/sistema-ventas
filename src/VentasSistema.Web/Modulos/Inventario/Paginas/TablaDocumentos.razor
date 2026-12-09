@@ -1,0 +1,63 @@
+@using VentasSistema.Web.Modulos.Inventario.Modelos
+@using VentasSistema.Web.Modulos.Inventario.Servicios
+@inject IInventarioDemoService Datos
+@inject IJSRuntime JS
+
+<div class="card card-body">
+    <div class="row g-2 mb-3"><div class="col-md-8"><label class="form-label">Buscar</label><input class="form-control" @bind="Busqueda" @bind:event="oninput" placeholder="Referencia, estado o nota" /></div><div class="col-md-4"><label class="form-label">Estado</label><select class="form-select" @bind="EstadoFiltro"><option value="">Todos</option><option>PENDIENTE</option><option>APROBADA</option><option>RECIBIDA</option><option>RECHAZADA</option><option>ACTIVA</option><option>CONSUMIDA</option><option>CANCELADA</option><option>EXPIRADA</option></select></div></div>
+    @if (!string.IsNullOrEmpty(Traza)) { <div class="alert alert-info" role="status">@Traza</div> }
+    <div class="table-responsive"><table class="table table-striped align-middle">
+    <thead><tr><th>Referencia / nota</th><th>Asociado</th><th>Detalle</th><th>Estado</th><th>Fecha</th><th>Acciones</th></tr></thead><tbody>
+    @if (Reposiciones is not null)
+    {
+        @foreach (var row in Reposiciones.Where(r => Filtrar($"{r.Id} {r.Observacion} {r.Estado}", r.Estado)))
+        {
+            <tr><td><button class="btn btn-link p-0" @onclick='() => MostrarTraza("reposicion", row.Id)'>#@row.Id</button><br /><small>@row.Observacion</small></td><td>@row.Proveedor</td><td>@Detalle(row.Detalles)</td><td>@row.Estado</td><td>@row.Fecha.ToString("g")</td><td>
+                @if (row.Estado == "PENDIENTE") { <button class="btn btn-sm btn-outline-primary me-1" @onclick='() => Action(row.Id, "aprobar")'>Aprobar</button><button class="btn btn-sm btn-outline-danger" @onclick='() => Action(row.Id, "rechazar")'>Rechazar</button> }
+                @if (row.Estado == "APROBADA") { <button class="btn btn-sm btn-primary" @onclick='() => Action(row.Id, "recibir")'>Recibir</button> }
+            </td></tr>
+        }
+    }
+    @if (Reservas is not null)
+    {
+        @foreach (var row in Reservas.Where(r => Filtrar($"{r.Id} {r.Observacion} {r.Estado}", r.Estado)))
+        {
+            <tr><td><button class="btn btn-link p-0" @onclick='() => MostrarTraza("reserva", row.Id)'>#@row.Id</button><br /><small>@row.Observacion</small></td><td>@row.Cliente@(row.VentaId.HasValue ? $" · Venta #{row.VentaId}" : "")</td><td>@Detalle(row.Detalles)</td><td>@row.Estado@(row.Expira.HasValue ? $" · expira {row.Expira:g}" : "")</td><td>@row.Fecha.ToString("g")</td><td>
+                @if (row.Estado == "ACTIVA")
+                {
+                    @if (row.Expira.HasValue && row.Expira <= DateTime.Now) { <button class="btn btn-sm btn-outline-secondary" @onclick='() => Action(row.Id, "expirar")'>Marcar expirada</button> }
+                    else { <button class="btn btn-sm btn-outline-primary me-1" @onclick='() => Action(row.Id, "consumir")'>Consumir</button><button class="btn btn-sm btn-outline-danger" @onclick='() => Action(row.Id, "cancelar")'>Cancelar</button> }
+                }
+            </td></tr>
+        }
+    }
+    @if (Devoluciones is not null)
+    {
+        @foreach (var row in Devoluciones.Where(r => Filtrar($"{r.Id} {r.Motivo} {r.Estado}", r.Estado)))
+        {
+            <tr><td><button class="btn btn-link p-0" @onclick='() => MostrarTraza("devolucion", row.Id)'>#@row.Id</button><br /><small>@row.Motivo</small></td><td>Venta #@row.VentaId@(row.GarantiaId.HasValue ? $" · Garantía #{row.GarantiaId}" : "")</td><td>@Detalle(row.Detalles, true)</td><td>@row.Estado</td><td>@row.Fecha.ToString("g")</td><td>
+                @if (row.Estado == "PENDIENTE") { <button class="btn btn-sm btn-outline-primary me-1" @onclick='() => Action(row.Id, "aprobar")'>Aprobar</button><button class="btn btn-sm btn-outline-danger" @onclick='() => Action(row.Id, "rechazar")'>Rechazar</button> }
+            </td></tr>
+        }
+    }
+    </tbody></table></div></div>
+
+@code {
+    [Parameter] public IReadOnlyList<ReposicionInventario>? Reposiciones { get; set; }
+    [Parameter] public IReadOnlyList<ReservaInventario>? Reservas { get; set; }
+    [Parameter] public IReadOnlyList<DevolucionInventario>? Devoluciones { get; set; }
+    [Parameter] public EventCallback<(int Id, string Action)> OnAction { get; set; }
+    private string Busqueda = "";
+    private string EstadoFiltro = "";
+    private string? Traza;
+    private bool Filtrar(string value, string state) => (string.IsNullOrWhiteSpace(Busqueda) || value.Contains(Busqueda, StringComparison.CurrentCultureIgnoreCase)) && (string.IsNullOrEmpty(EstadoFiltro) || state == EstadoFiltro);
+    private void MostrarTraza(string kind, int id) => Traza = Datos.Trazabilidad(kind, id);
+    private RenderFragment Detalle(IEnumerable<DetalleInventario> lines, bool includeReturn = false) => @<>
+        @foreach (var d in lines) { <div>@Datos.NombreProducto(d.ProductoId) · @d.Cantidad un. · @Datos.NombreAlmacen(d.AlmacenId)@(includeReturn ? $" · {d.Condicion} · {(d.ReintegrarStock ? "Reintegrar" : "Sin reintegro")}" : "")</div> }
+    </>;
+    private async Task Action(int id, string action)
+    {
+        var accepted = await JS.InvokeAsync<bool>("confirm", $"¿Confirma la acción '{action}' para el documento #{id}?");
+        if (accepted) await OnAction.InvokeAsync((id, action));
+    }
+}
