@@ -1,66 +1,213 @@
 @page "/ventas"
 @using VentasSistema.Web.Modulos.Ventas.Modelos
 @inject HttpClient Http
+@inject NavigationManager Nav
 
-<PageTitle>Ventas</PageTitle>
+@* CU-VEN-08 Buscar ventas por cliente, CU-VEN-10 Obtener ventas por turno y CU-VEN-07 Anular venta. *@
 
-<h1>Ventas</h1>
-<p class="text-muted">CU-VEN-08 Buscar ventas por cliente y CU-VEN-10 Obtener ventas por turno. Casos de uso del módulo: docs/casos-de-uso.md §3.2.</p>
+<PageTitle>Historial de ventas · Sistema de Ventas</PageTitle>
 
-@if (error is not null)
-{
-    <div class="alert alert-danger">@error</div>
-}
-else if (filas is null)
-{
-    <p><em>Cargando…</em></p>
-}
-else if (filas.Count == 0)
-{
-    <p>No hay registros.</p>
-}
-else
-{
-    <table class="table table-sm table-striped">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Fecha</th>
-                <th>Estado</th>
-                <th>Id cliente</th>
-                <th>Cliente</th>
-                <th>Turno</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var f in filas)
-            {
-                <tr>
-                    <td>@f.IdVenta</td>
-                    <td>@f.Fecha.ToString("g")</td>
-                    <td>@f.Estado</td>
-                    <td>@f.IdCliente</td>
-                    <td>@f.Cliente</td>
-                    <td>@f.IdTurno</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+<div class="encabezado">
+    <div>
+        <h1 class="titulo">Historial de ventas</h1>
+        <p class="bajada">Busca por cliente o número. Una venta anulada se queda en el historial.</p>
+    </div>
+    <a class="boton boton-primario boton-grande" href="ventas/nueva">Nueva venta</a>
+</div>
+
+<div class="filtros">
+    <label class="campo filtro-busqueda">
+        Cliente o número de venta
+        <input class="entrada" type="search" @bind="buscar" @bind:event="oninput" placeholder="Ej.: 10003 o nombre del cliente" />
+    </label>
+    <div class="segmentos" role="group" aria-label="Filtrar por estado">
+        @foreach (var (valor, texto) in filtrosEstado)
+        {
+            <button type="button" aria-pressed="@(estado == valor ? "true" : "false")" @onclick="() => estado = valor">@texto</button>
+        }
+    </div>
+</div>
+
+<div class="columnas">
+    <section class="caja columna-principal" aria-labelledby="titulo-lista">
+        <h2 class="caja-titulo" id="titulo-lista">Ventas@(filas is null ? "" : $" · {Filtradas.Count} de {filas.Count}")</h2>
+        @if (error is not null)
+        {
+            <div class="caja-cuerpo"><div class="aviso aviso-error" role="alert">@error</div></div>
+        }
+        else if (filas is null)
+        {
+            <p class="cargando">Cargando ventas…</p>
+        }
+        else if (filas.Count == 0)
+        {
+            <p class="vacio">Todavía no hay ventas registradas. <a href="ventas/nueva">Empieza la primera</a>.</p>
+        }
+        else if (Filtradas.Count == 0)
+        {
+            <p class="vacio">Ninguna venta coincide con la búsqueda y el estado elegidos.</p>
+        }
+        else
+        {
+            <table class="tabla">
+                <thead>
+                    <tr><th scope="col">Número</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Turno</th><th scope="col">Estado</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Filtradas)
+                    {
+                        <tr class="@(v.IdVenta == elegida?.IdVenta ? "elegida" : null)" @onclick="() => Elegir(v)">
+                            <td><button type="button" class="serie enlace-fila" aria-pressed="@(v.IdVenta == elegida?.IdVenta ? "true" : "false")" @onclick:stopPropagation @onclick="() => Elegir(v)">@AyudaVentas.Numero(v.IdVenta)</button></td>
+                            <td>@AyudaVentas.Fecha(v.Fecha)</td>
+                            <td>@v.Cliente</td>
+                            <td>@v.IdTurno</td>
+                            <td><span class="@AyudaVentas.EstadoClase(v.Estado)">@AyudaVentas.EstadoTexto(v.Estado)</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <aside class="caja columna-lateral detalle" aria-labelledby="titulo-venta">
+        <h2 class="caja-titulo" id="titulo-venta">Venta elegida</h2>
+        @if (elegida is null)
+        {
+            <p class="vacio">Elige una venta de la lista para ver sus datos o anularla.</p>
+        }
+        else
+        {
+            <div class="caja-cuerpo pila">
+                <div class="encabezado">
+                    <p class="serie serie-grande">@AyudaVentas.Numero(elegida.IdVenta)</p>
+                    <span class="@AyudaVentas.EstadoClase(elegida.Estado)">@AyudaVentas.EstadoTexto(elegida.Estado)</span>
+                </div>
+                <dl class="datos">
+                    <div><dt>Cliente</dt><dd>@elegida.Cliente</dd></div>
+                    <div><dt>Fecha</dt><dd>@AyudaVentas.Fecha(elegida.Fecha)</dd></div>
+                    <div><dt>Turno</dt><dd>@elegida.IdTurno</dd></div>
+                </dl>
+                <p class="aviso aviso-info">Los productos y el total de la venta aparecerán aquí cuando la API tenga el detalle de venta (CU-VEN-09).</p>
+
+                @if (anulada)
+                {
+                    <p class="aviso aviso-ok" role="status">Venta anulada. Queda en el historial con su motivo.</p>
+                }
+                else if (elegida.Estado != "ANULADA")
+                {
+                    <form class="anular pila" @onsubmit="Anular">
+                        <h3 class="subtitulo">Anular esta venta</h3>
+                        <label class="campo">
+                            Motivo
+                            <select class="entrada" @bind="motivo">
+                                <option value="">Elige un motivo</option>
+                                @foreach (var m in motivos)
+                                {
+                                    <option value="@m">@m</option>
+                                }
+                            </select>
+                        </label>
+                        @if (motivo == OtroMotivo)
+                        {
+                            <label class="campo">
+                                Explica el motivo
+                                <input class="entrada" @bind="motivoOtro" @bind:event="oninput" />
+                            </label>
+                        }
+                        @if (errorAnular is not null)
+                        {
+                            <div class="aviso aviso-error" role="alert"><strong>No se anuló.</strong> @errorAnular</div>
+                        }
+                        <button type="submit" class="boton boton-anular" disabled="@(MotivoFinal is null || anulando)">@(anulando ? "Anulando…" : "Anular venta")</button>
+                    </form>
+                }
+            </div>
+        }
+    </aside>
+</div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "buscar")] public string? BuscarInicial { get; set; }
+    [SupplyParameterFromQuery(Name = "estado")] public string? EstadoInicial { get; set; }
+    [SupplyParameterFromQuery(Name = "venta")] public long? VentaInicial { get; set; }
+
+    private const string OtroMotivo = "Otro motivo";
+    private readonly string[] motivos = ["Error al registrar la venta", "El cliente devolvió los productos", "Venta duplicada", OtroMotivo];
+    private readonly (string? Valor, string Texto)[] filtrosEstado = [(null, "Todas"), ("CONFIRMADA", "Confirmadas"), ("BORRADOR", "Borradores"), ("ANULADA", "Anuladas")];
+
     private List<VentaDto>? filas;
     private string? error;
+    private string buscar = "";
+    private string? estado;
+    private VentaDto? elegida;
+    private string motivo = "";
+    private string motivoOtro = "";
+    private bool anulando;
+    private bool anulada;
+    private string? errorAnular;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            filas = await Http.GetFromJsonAsync<List<VentaDto>>("api/ventas");
+            filas = (await Http.GetFromJsonAsync<List<VentaDto>>("api/ventas") ?? []).OrderByDescending(v => v.Fecha).ToList();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            error = $"No se pudo cargar desde la API: {ex.Message}";
+            error = "No se pudieron cargar las ventas. Revisa que la API esté en ejecución y recarga la página.";
         }
+    }
+
+    // La barra superior navega aquí con ?buscar=; también se llega con ?estado= o ?venta= desde el Inicio.
+    protected override void OnParametersSet()
+    {
+        if (filas is not null) AplicarConsulta();
+    }
+
+    private void AplicarConsulta()
+    {
+        buscar = BuscarInicial ?? "";
+        estado = filtrosEstado.Any(f => f.Valor == EstadoInicial) ? EstadoInicial : null;
+        if (VentaInicial is { } id && filas?.FirstOrDefault(v => v.IdVenta == id) is { } venta) Elegir(venta);
+    }
+
+    private List<VentaDto> Filtradas => (filas ?? [])
+        .Where(v => estado is null || v.Estado == estado)
+        .Where(v => string.IsNullOrWhiteSpace(buscar)
+            || v.Cliente.Contains(buscar.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            || v.IdVenta.ToString().Contains(buscar.Trim().TrimStart('0')))
+        .ToList();
+
+    private string? MotivoFinal => motivo == OtroMotivo
+        ? (string.IsNullOrWhiteSpace(motivoOtro) ? null : motivoOtro.Trim())
+        : (motivo.Length > 0 ? motivo : null);
+
+    private void Elegir(VentaDto venta)
+    {
+        elegida = venta;
+        motivo = motivoOtro = "";
+        errorAnular = null;
+        anulada = false;
+    }
+
+    private async Task Anular()
+    {
+        if (elegida is null || MotivoFinal is not { } texto) return;
+        anulando = true;
+        errorAnular = null;
+
+        var (_, error) = await AyudaVentas.Enviar(Http, $"api/ventas/{elegida.IdVenta}/anular", new AnularVentaDto(texto), "CU-VEN-07 Anular venta");
+        if (error is null)
+        {
+            var actualizada = elegida with { Estado = "ANULADA" };
+            filas![filas.IndexOf(elegida)] = actualizada;
+            elegida = actualizada;
+            anulada = true;
+        }
+        else
+        {
+            errorAnular = error;
+        }
+        anulando = false;
     }
 }

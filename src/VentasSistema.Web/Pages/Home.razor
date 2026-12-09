@@ -1,7 +1,122 @@
-﻿@page "/"
+@page "/"
+@using VentasSistema.Web.Modulos.Ventas
+@using VentasSistema.Web.Modulos.Ventas.Modelos
+@inject HttpClient Http
 
-<PageTitle>Sistema de Ventas</PageTitle>
+<PageTitle>Inicio · Sistema de Ventas</PageTitle>
 
-<h1>Sistema de Ventas</h1>
+<div class="encabezado">
+    <div>
+        <h1 class="titulo">Inicio</h1>
+        <p class="bajada">@AyudaVentas.Hoy()</p>
+    </div>
+    <div class="acciones">
+        <a class="boton boton-grande" href="ventas">Historial de ventas</a>
+        <a class="boton boton-primario boton-grande" href="ventas/nueva">Nueva venta</a>
+    </div>
+</div>
 
-<p>Elige un módulo en el menú. Cada módulo lo desarrolla un grupo en <code>Modulos/&lt;Módulo&gt;</code>.</p>
+<div class="columnas">
+    <section class="caja columna-principal" aria-labelledby="pendientes">
+        <h2 class="caja-titulo" id="pendientes">Ventas por terminar</h2>
+        @if (error is not null)
+        {
+            <div class="caja-cuerpo"><div class="aviso aviso-error">@error</div></div>
+        }
+        else if (ventas is null)
+        {
+            <p class="cargando">Cargando ventas…</p>
+        }
+        else if (borradores.Count == 0)
+        {
+            <p class="vacio">No hay ventas en borrador. Todo lo empezado está confirmado o anulado.</p>
+        }
+        else
+        {
+            <ul class="renglones">
+                @foreach (var v in borradores.Take(6))
+                {
+                    <li>
+                        <a class="renglon" href="ventas?venta=@v.IdVenta">
+                            <span class="serie">@AyudaVentas.Numero(v.IdVenta)</span>
+                            <span class="renglon-texto">@v.Cliente</span>
+                            <span class="tenue">@AyudaVentas.Fecha(v.Fecha)</span>
+                            <span class="@AyudaVentas.EstadoClase(v.Estado)">@AyudaVentas.EstadoTexto(v.Estado)</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            @if (borradores.Count > 6)
+            {
+                <p class="caja-pie"><a href="ventas?estado=BORRADOR">Ver los @borradores.Count borradores</a></p>
+            }
+        }
+    </section>
+
+    <section class="caja columna-lateral" aria-labelledby="hoy">
+        <h2 class="caja-titulo" id="hoy">Ventas de hoy</h2>
+        @if (ventas is not null)
+        {
+            <dl class="conteo">
+                @foreach (var estado in new[] { "CONFIRMADA", "BORRADOR", "ANULADA" })
+                {
+                    <div>
+                        <dt><span class="@AyudaVentas.EstadoClase(estado)">@AyudaVentas.EstadoTexto(estado)</span></dt>
+                        <dd>@deHoy.Count(v => v.Estado == estado)</dd>
+                    </div>
+                }
+            </dl>
+        }
+        else if (error is null)
+        {
+            <p class="cargando">Cargando…</p>
+        }
+        else
+        {
+            <p class="vacio">Sin datos de hoy.</p>
+        }
+    </section>
+</div>
+
+<section class="caja" aria-labelledby="modulos">
+    <h2 class="caja-titulo" id="modulos">Módulos del sistema</h2>
+    <ul class="modulos">
+        @foreach (var (ruta, nombre, contenido) in modulos)
+        {
+            <li><a href="@ruta"><strong>@nombre</strong><span>@contenido</span></a></li>
+        }
+    </ul>
+</section>
+
+@code {
+    private List<VentaDto>? ventas;
+    private List<VentaDto> borradores = [];
+    private List<VentaDto> deHoy = [];
+    private string? error;
+
+    private readonly (string Ruta, string Nombre, string Contenido)[] modulos =
+    [
+        ("ventas", "Ventas", "Punto de venta e historial"),
+        ("inventario", "Inventario", "Catálogo de productos"),
+        ("facturacion", "Facturación", "Facturas emitidas"),
+        ("clientes", "Clientes", "Clientes registrados"),
+        ("tesoreria", "Tesorería", "Cajas y cobros"),
+        ("contabilidad", "Contabilidad", "Plan de cuentas"),
+        ("rrhh", "RRHH", "Empleados"),
+        ("reportes", "Reportes", "Catálogo de reportes"),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            ventas = await Http.GetFromJsonAsync<List<VentaDto>>("api/ventas") ?? [];
+            borradores = ventas.Where(v => v.Estado == "BORRADOR").OrderByDescending(v => v.Fecha).ToList();
+            deHoy = ventas.Where(v => v.Fecha.Date == DateTime.Today).ToList();
+        }
+        catch (Exception)
+        {
+            error = "No se pudieron cargar las ventas. Revisa que la API esté en ejecución y recarga la página.";
+        }
+    }
+}
