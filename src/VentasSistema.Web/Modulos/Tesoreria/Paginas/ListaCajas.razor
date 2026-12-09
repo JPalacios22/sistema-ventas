@@ -2,42 +2,175 @@
 @using VentasSistema.Web.Modulos.Tesoreria.Modelos
 @inject HttpClient Http
 
-<PageTitle>Tesorería — cajas</PageTitle>
+<PageTitle>Tesorería</PageTitle>
 
-<h1>Tesorería — cajas</h1>
-<p class="text-muted">CU-TES-01 Configurar cajas. Casos de uso del módulo: docs/casos-de-uso.md §3.5.</p>
+<h1>Módulo de Tesorería</h1>
+<p class="text-muted">Gestión de Cajas, Cuentas Bancarias, Movimientos de Dinero, Cartera de Cobranza y Proyección de Flujo.</p>
 
 @if (error is not null)
 {
     <div class="alert alert-danger">@error</div>
 }
-else if (filas is null)
+@if (mensaje is not null)
 {
-    <p><em>Cargando…</em></p>
+    <div class="alert alert-success">@mensaje</div>
 }
-else if (filas.Count == 0)
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <button class="nav-link @(tab == 1 ? "active" : "")" @onclick="() => CambiarTab(1)">1. Cajas</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(tab == 2 ? "active" : "")" @onclick="() => CambiarTab(2)">2. Cuentas Bancarias</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(tab == 3 ? "active" : "")" @onclick="() => CambiarTab(3)">3. Movimientos</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(tab == 4 ? "active" : "")" @onclick="() => CambiarTab(4)">4. Cartera de Cobranza</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(tab == 5 ? "active" : "")" @onclick="() => CambiarTab(5)">5. Proyección de Flujo</button>
+    </li>
+</ul>
+
+@if (tab == 1)
 {
-    <p>No hay registros.</p>
-}
-else
-{
+    <div class="card p-3 mb-3">
+        <h5>Nueva Caja</h5>
+        <div class="row g-2">
+            <div class="col-md-4"><input class="form-control" placeholder="Nombre de caja" @bind="nuevaCajaNombre" /></div>
+            <div class="col-md-3"><input class="form-control" type="number" step="0.01" placeholder="Saldo inicial" @bind="nuevaCajaSaldo" /></div>
+            <div class="col-md-3"><button class="btn btn-primary" @onclick="CrearCaja">Abrir / Crear Caja</button></div>
+        </div>
+    </div>
+
     <table class="table table-sm table-striped">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Caja</th>
-                <th>Estado</th>
-                <th>Saldo inicial</th>
-            </tr>
-        </thead>
+        <thead><tr><th>Id</th><th>Caja</th><th>Estado</th><th>Saldo inicial</th><th>Acción</th></tr></thead>
         <tbody>
-            @foreach (var f in filas)
+            @foreach (var c in cajas)
             {
                 <tr>
-                    <td>@f.IdCaja</td>
-                    <td>@f.NombreCaja</td>
-                    <td>@f.Estado</td>
-                    <td>@f.SaldoInicial.ToString("N2")</td>
+                    <td>@c.IdCaja</td>
+                    <td>@c.NombreCaja</td>
+                    <td><span class="badge @(c.Estado == "ABIERTA" ? "bg-success" : "bg-secondary")">@c.Estado</span></td>
+                    <td>$@c.SaldoInicial.ToString("N2")</td>
+                    <td><button class="btn btn-sm btn-outline-primary" @onclick="() => CambiarEstadoCaja(c.IdCaja)">Abrir / Cerrar</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (tab == 2)
+{
+    <div class="card p-3 mb-3">
+        <h5>Registrar Cuenta Bancaria</h5>
+        <div class="row g-2">
+            <div class="col-md-4"><input class="form-control" placeholder="Número de cuenta" @bind="nuevaCuentaNum" /></div>
+            <div class="col-md-2"><input class="form-control" type="number" placeholder="Id Banco (1-100)" @bind="nuevaCuentaBancoId" /></div>
+            <div class="col-md-3"><input class="form-control" type="number" step="0.01" placeholder="Saldo inicial" @bind="nuevaCuentaSaldo" /></div>
+            <div class="col-md-3"><button class="btn btn-primary" @onclick="CrearCuenta">Registrar Cuenta</button></div>
+        </div>
+    </div>
+
+    <table class="table table-sm table-striped">
+        <thead><tr><th>Id</th><th>N° Cuenta</th><th>Id Banco</th><th>Saldo inicial</th></tr></thead>
+        <tbody>
+            @foreach (var b in cuentas)
+            {
+                <tr>
+                    <td>@b.IdCuentaBancaria</td>
+                    <td>@b.NumeroCuenta</td>
+                    <td>@b.IdBanco</td>
+                    <td>$@b.SaldoInicial.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (tab == 3)
+{
+    <div class="card p-3 mb-3">
+        <h5>Registrar Movimiento de Dinero</h5>
+        <div class="row g-2">
+            <div class="col-md-2">
+                <select class="form-select" @bind="movMedio">
+                    <option value="CAJA">CAJA</option>
+                    <option value="BANCO">BANCO</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input class="form-control" type="number" placeholder="Id Caja o Cuenta" @bind="movDestinoId" />
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" @bind="movTipo">
+                    <option value="COBRO">COBRO</option>
+                    <option value="PAGO">PAGO</option>
+                    <option value="DEVOLUCION">DEVOLUCION</option>
+                </select>
+            </div>
+            <div class="col-md-2"><input class="form-control" type="number" step="0.01" placeholder="Monto" @bind="movMonto" /></div>
+            <div class="col-md-3"><button class="btn btn-primary" @onclick="RegistrarMovimiento">Registrar</button></div>
+        </div>
+    </div>
+
+    <table class="table table-sm table-striped">
+        <thead><tr><th>Id</th><th>Id Caja</th><th>Id Cuenta</th><th>Tipo</th><th>Monto</th><th>Fecha</th></tr></thead>
+        <tbody>
+            @foreach (var m in movimientos)
+            {
+                <tr>
+                    <td>@m.IdMovimientoDinero</td>
+                    <td>@(m.IdCaja?.ToString() ?? "-")</td>
+                    <td>@(m.IdCuentaBancaria?.ToString() ?? "-")</td>
+                    <td>@m.TipoOperacion</td>
+                    <td>$@m.Monto.ToString("N2")</td>
+                    <td>@m.FechaHora.ToString("g")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (tab == 4)
+{
+    <table class="table table-sm table-striped">
+        <thead><tr><th>Id Cartera</th><th>Id Cuenta por Cobrar</th><th>Nivel de Riesgo</th><th>Cambiar Riesgo</th></tr></thead>
+        <tbody>
+            @foreach (var car in carteras)
+            {
+                <tr>
+                    <td>@car.IdCarteraCobranza</td>
+                    <td>@car.IdCuentaCobrar</td>
+                    <td><span class="badge bg-info text-dark">@car.NivelRiesgo</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-success me-1" @onclick='() => CambiarRiesgo(car.IdCarteraCobranza, "BAJO")'>BAJO</button>
+                        <button class="btn btn-sm btn-outline-warning me-1" @onclick='() => CambiarRiesgo(car.IdCarteraCobranza, "MEDIO")'>MEDIO</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick='() => CambiarRiesgo(car.IdCarteraCobranza, "ALTO")'>ALTO</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (tab == 5)
+{
+    <div class="card p-3 mb-3">
+        <h5>Calcular Proyección de Liquidez</h5>
+        <div class="row g-2">
+            <div class="col-md-3"><input class="form-control" type="date" @bind="proyPeriodo" /></div>
+            <div class="col-md-4"><button class="btn btn-primary" @onclick="CalcularProyeccion">Calcular y Guardar Proyección</button></div>
+        </div>
+    </div>
+
+    <table class="table table-sm table-striped">
+        <thead><tr><th>Id</th><th>Periodo</th><th>Liquidez Proyectada</th></tr></thead>
+        <tbody>
+            @foreach (var p in proyecciones)
+            {
+                <tr>
+                    <td>@p.IdProyeccionFlujo</td>
+                    <td>@p.Periodo</td>
+                    <td><strong>$@p.LiquidezProyectada.ToString("N2")</strong></td>
                 </tr>
             }
         </tbody>
@@ -45,18 +178,91 @@ else
 }
 
 @code {
-    private List<CajaDto>? filas;
-    private string? error;
+    private int tab = 1;
+    private string? error, mensaje;
 
-    protected override async Task OnInitializedAsync()
+    private List<CajaDto> cajas = new();
+    private List<CuentaBancariaDto> cuentas = new();
+    private List<MovimientoDineroDto> movimientos = new();
+    private List<CarteraCobranzaDto> carteras = new();
+    private List<ProyeccionFlujoDto> proyecciones = new();
+
+    private string nuevaCajaNombre = "";
+    private decimal nuevaCajaSaldo = 0;
+
+    private string nuevaCuentaNum = "";
+    private long nuevaCuentaBancoId = 1;
+    private decimal nuevaCuentaSaldo = 0;
+
+    private string movMedio = "CAJA";
+    private long movDestinoId = 1;
+    private string movTipo = "COBRO";
+    private decimal movMonto = 100;
+
+    private DateOnly proyPeriodo = DateOnly.FromDateTime(DateTime.Today);
+
+    protected override async Task OnInitializedAsync() => await CargarTabActual();
+
+    private async Task CambiarTab(int nuevoTab)
+    {
+        tab = nuevoTab;
+        error = mensaje = null;
+        await CargarTabActual();
+    }
+
+    private async Task CargarTabActual()
     {
         try
         {
-            filas = await Http.GetFromJsonAsync<List<CajaDto>>("api/cajas");
+            error = null;
+            if (tab == 1) cajas = await Http.GetFromJsonAsync<List<CajaDto>>("api/cajas") ?? new();
+            else if (tab == 2) cuentas = await Http.GetFromJsonAsync<List<CuentaBancariaDto>>("api/tesoreria/cuentas-bancarias") ?? new();
+            else if (tab == 3) movimientos = await Http.GetFromJsonAsync<List<MovimientoDineroDto>>("api/tesoreria/movimientos") ?? new();
+            else if (tab == 4) carteras = await Http.GetFromJsonAsync<List<CarteraCobranzaDto>>("api/tesoreria/cartera") ?? new();
+            else if (tab == 5) proyecciones = await Http.GetFromJsonAsync<List<ProyeccionFlujoDto>>("api/tesoreria/proyecciones") ?? new();
         }
-        catch (Exception ex)
-        {
-            error = $"No se pudo cargar desde la API: {ex.Message}";
-        }
+        catch (Exception ex) { error = $"Error cargando datos: {ex.Message}"; }
+    }
+
+    private async Task CrearCaja()
+    {
+        var resp = await Http.PostAsJsonAsync("api/tesoreria/cajas", new CrearCajaDto(nuevaCajaNombre, nuevaCajaSaldo));
+        if (resp.IsSuccessStatusCode) { nuevaCajaNombre = ""; nuevaCajaSaldo = 0; mensaje = "Caja creada."; await CargarTabActual(); }
+        else error = "No se pudo crear la caja.";
+    }
+
+    private async Task CambiarEstadoCaja(long id)
+    {
+        var resp = await Http.PutAsync($"api/tesoreria/cajas/{id}/estado", null);
+        if (resp.IsSuccessStatusCode) { mensaje = "Estado actualizado."; await CargarTabActual(); }
+    }
+
+    private async Task CrearCuenta()
+    {
+        var resp = await Http.PostAsJsonAsync("api/tesoreria/cuentas-bancarias", new CrearCuentaBancariaDto(nuevaCuentaNum, nuevaCuentaBancoId, nuevaCuentaSaldo));
+        if (resp.IsSuccessStatusCode) { nuevaCuentaNum = ""; nuevaCuentaSaldo = 0; mensaje = "Cuenta registrada."; await CargarTabActual(); }
+        else error = "No se pudo registrar la cuenta.";
+    }
+
+    private async Task RegistrarMovimiento()
+    {
+        long? idCaja = movMedio == "CAJA" ? movDestinoId : null;
+        long? idCuenta = movMedio == "BANCO" ? movDestinoId : null;
+        var resp = await Http.PostAsJsonAsync("api/tesoreria/movimientos", new CrearMovimientoDto(idCaja, idCuenta, movTipo, movMonto));
+        if (resp.IsSuccessStatusCode) { mensaje = "Movimiento registrado."; await CargarTabActual(); }
+        else error = "No se pudo registrar el movimiento.";
+    }
+
+    private async Task CambiarRiesgo(long id, string riesgo)
+    {
+        var resp = await Http.PutAsJsonAsync($"api/tesoreria/cartera/{id}/riesgo", new ActualizarRiesgoDto(riesgo));
+        if (resp.IsSuccessStatusCode) { mensaje = $"Riesgo actualizado a {riesgo}."; await CargarTabActual(); }
+    }
+
+    private async Task CalcularProyeccion()
+    {
+        var resp = await Http.PostAsJsonAsync("api/tesoreria/proyecciones", new CrearProyeccionDto(proyPeriodo, null, null));
+        if (resp.IsSuccessStatusCode) { mensaje = "Proyección calculada y guardada."; await CargarTabActual(); }
+        else error = "No se pudo calcular la proyección.";
     }
 }
